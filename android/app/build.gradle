@@ -47,7 +47,15 @@ android {
             // كان `file("${project.buildDir}/../upload-keystore.jks")` — و
             // project.buildDir محذوفة في Gradle 9. المسار الناتج لم يتغيّر:
             // <repo>/build/upload-keystore.jks — وهو ما ينتجه Decode Keystore في CI
-            storeFile rootProject.file("../build/upload-keystore.jks")
+            //
+            // وهذا مسارُ CI وحدَه: `build/` مجلّدُ ناتجٍ يُمحى مع كلّ
+            // `flutter clean`، فلا يصلح مخزناً للمفتاح على جهاز المطوّر —
+            // فيسقط البناءُ المحلّيّ عند `validateSigningRelease`.
+            //
+            // فإن وُجد مفتاحُ CI استُعمل، وإلّا فالمفتاحُ المجاور في
+            // `android/app/` (وهو غيرُ متتبَّعٍ في git، كما يجب).
+            def ciKeystore = rootProject.file("../build/upload-keystore.jks")
+            storeFile ciKeystore.exists() ? ciKeystore : file("upload-keystore.jks")
             storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD") ?: "TrydosFlutterAppH12345"
         }
     }
