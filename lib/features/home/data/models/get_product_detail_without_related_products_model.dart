@@ -867,7 +867,7 @@ class Variation {
   final double? offerPrice;
   final double? luckPrice;
   final String? sku;
-  final int? qty;
+  final double? qty;
 
   Variation({
     this.id,
@@ -890,7 +890,7 @@ class Variation {
     double? offerPrice,
     double? luckPrice,
     String? sku,
-    int? qty,
+    double? qty,
   }) => Variation(
     id: id ?? this.id,
     size: size ?? this.size,
