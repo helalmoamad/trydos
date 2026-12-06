@@ -914,7 +914,10 @@ class Variation {
     offerPrice: double.tryParse(json["offer_price"].toString()),
     luckPrice: double.tryParse(json["luck_price"].toString()),
     sku: json["sku"],
-    qty: json["qty"],
+    // الخادمُ يرسلها عدداً صحيحاً (`"qty": 4`)، والحقلُ `double?` — وإسنادُ
+    // `int` إلى `double?` يرمي وقتَ التشغيل: «type 'int' is not a subtype of
+    // type 'double?'». فتُقرأ كما تُقرأ أسعارُها فوقها.
+    qty: double.tryParse(json["qty"].toString()),
   );
 
   Map<String, dynamic> toJson() => {
