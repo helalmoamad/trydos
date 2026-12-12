@@ -116,19 +116,19 @@ class EnterPinScreenV2 extends StatelessWidget {
             onTap: onClose!,
             semantics: LocaleKeys.close.tr(),
           ),
-        Positioned(
+        PositionedDirectional(
           top: AuthXd.headTitle.h,
-          left: AuthXd.textLeft.w,
+          start: AuthXd.textLeft.w,
           child: XdText(
             authHeadingKey(flow).tr(),
             size: 30,
             weight: XdWeight.bold,
           ),
         ),
-        Positioned(
+        PositionedDirectional(
           top: AuthXd.headLine2.h,
-          left: AuthXd.textLeft.w,
-          right: AuthXd.boxLeft.w,
+          start: AuthXd.textLeft.w,
+          end: AuthXd.boxLeft.w,
           child: XdText(
             '${LocaleKeys.enter_verification_code_sent_to_your.tr()} '
             '$methodLabel',
@@ -137,10 +137,10 @@ class EnterPinScreenV2 extends StatelessWidget {
             maxLines: 2,
           ),
         ),
-        Positioned(
+        PositionedDirectional(
           top: AuthXd.headLine3.h,
-          left: AuthXd.textLeft.w,
-          right: AuthXd.boxLeft.w,
+          start: AuthXd.textLeft.w,
+          end: AuthXd.boxLeft.w,
           child: _iconLine(
             text: LocaleKeys.we_have_sent_a_verification_code_to_the_number
                 .tr(),
@@ -151,16 +151,16 @@ class EnterPinScreenV2 extends StatelessWidget {
           ),
         ),
         // الرقمُ عند حافّة النصّ.
-        Positioned(
+        PositionedDirectional(
           top: AuthXd.headLine4.h,
-          left: AuthXd.textLeft.w,
+          start: AuthXd.textLeft.w,
           child: XdText('+$phone', size: 12),
         ),
         // والتلميحُ بعده على x ثابتٍ لا بفراغ.
-        Positioned(
+        PositionedDirectional(
           top: AuthXd.headLine4.h,
-          left: hintLeft.w,
-          right: AuthXd.boxLeft.w,
+          start: hintLeft.w,
+          end: AuthXd.boxLeft.w,
           child: _iconLine(
             text: _canAskAgain
                 ? LocaleKeys.didnt_receive_code.tr()
@@ -173,16 +173,16 @@ class EnterPinScreenV2 extends StatelessWidget {
           ),
         ),
         if (_canAskAgain)
-          Positioned(
+          PositionedDirectional(
             top: AuthXd.headLine4WithRow.h,
-            left: AuthXd.textLeft.w,
-            right: AuthXd.boxLeft.w,
+            start: AuthXd.textLeft.w,
+            end: AuthXd.boxLeft.w,
             child: _resendRow(),
           ),
-        Positioned(
+        PositionedDirectional(
           top: privacyTop.h,
-          left: AuthXd.textLeft.w,
-          right: AuthXd.boxLeft.w,
+          start: AuthXd.textLeft.w,
+          end: AuthXd.boxLeft.w,
           child: _iconLine(
             text: LocaleKeys.your_privacy_is_completely_safe.tr(),
             size: 11,
@@ -192,9 +192,14 @@ class EnterPinScreenV2 extends StatelessWidget {
             gap: _shieldGap,
           ),
         ),
-        Positioned(
+        PositionedDirectional(
+          // مفتاحٌ **لازم**: صفُّ الإعادة أعلاه يظهر ويغيب، فيُزيح ما بعده
+          // موضعاً واحداً. وأطفالُ `Stack` بلا مفاتيحَ تُطابَق بالترتيب، فيجد
+          // موضعُ الصناديق سطرَ الخصوصيّة مكانَها — فتُبنى الصناديقُ من جديد:
+          // يُفقد ما كُتب ويرتدّ الكيبورد. والمفتاحُ يُطابقها بنفسها فتبقى.
+          key: const ValueKey<String>('otp-boxes'),
           top: (_lifted ? AuthXd.boxTopLifted : AuthXd.boxTop).h,
-          left: AuthXd.boxLeft.w,
+          start: AuthXd.boxLeft.w,
           child: WalletPinBoxes(
             state: expired ? WalletPinState.expired : state,
             onComplete: onComplete,
@@ -209,10 +214,10 @@ class EnterPinScreenV2 extends StatelessWidget {
   }
 
   /// الرسالةُ تحت صناديق الرمز، على 561.
-  Widget _message(String text, Color color) => Positioned(
+  Widget _message(String text, Color color) => PositionedDirectional(
     top: AuthXd.otpMessageTop.h,
-    left: AuthXd.boxLeft.w,
-    right: AuthXd.boxLeft.w,
+    start: AuthXd.boxLeft.w,
+    end: AuthXd.boxLeft.w,
     child: XdText(
       text,
       size: 11,

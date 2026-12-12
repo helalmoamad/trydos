@@ -99,3 +99,79 @@ dependencies {
     implementation 'com.google.firebase:firebase-analytics-ktx'
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'
 }
+// ── حراسةُ سجلّ الإضافات في نسخة الإصدار ────────────────────────────────────
+//
+// `GeneratedPluginRegistrant.java` يولّده فلَتَر، ونسخةُ الإصدار تُسقط منه
+// إضافاتِ `dev_dependencies` — و`integration_test` إحداها — لأنّ مشاريعها لا
+// تُضمّ إلى بناء الإصدار، فلا وجودَ لصنفها على مسار الترجمة.
+//
+// وفلَتَر يُسقطها **مرّةً واحدةً قبل أن يبدأ Gradle**، أمّا `flutter pub get`
+// فيكتب الملفَّ بلا إسقاط — وهذا نصُّ أداته:
+//
+//     const ignoreReleaseModeSinceItsNotABuildAndHopeItWorks = false;
+//       — flutter_tools/lib/src/commands/packages.dart
+//
+// فأيُّ `pub get` يجري بعد تلك اللحظة — من المحرّر أو من طرفيّةٍ أخرى —
+// يُعيد السطر، فيسقط البناءُ عند ترجمة Java بعد ساعة:
+//
+//     package dev.flutter.plugins.integration_test does not exist
+//
+// فتُسقطها هذه المهمّةُ قبل الترجمة مباشرةً، فلا يبقى للتوقيت أثر. وتُقرأ
+// أسماؤها من `.flutter-plugins-dependencies` لا مكتوبةً هنا، فتصحّ لأيّ
+// إضافةٍ أخرى تُضاف غداً إلى `dev_dependencies`.
+//
+// ولإزالتها: احذف هذه الكتلةَ وحدَها — لا أثر لها في غير بناء الإصدار.
+def pluginsListFile = rootProject.file("../.flutter-plugins-dependencies")
+def registrantFile = file("src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java")
+
+def stripDevDependencyPlugins = tasks.register("stripDevDependencyPluginsFromRegistrant") {
+    description = "Comments out dev_dependency plugin registrations before a release Java compile."
+    doLast {
+        if (!pluginsListFile.exists() || !registrantFile.exists()) {
+            return
+        }
+        def android = new groovy.json.JsonSlurper().parse(pluginsListFile)?.plugins?.android
+        if (android == null) {
+            return
+        }
+        def devNames = android.findAll { it.dev_dependency == true }.collect { it.name }
+        if (devNames.isEmpty()) {
+            return
+        }
+
+        // شكلُ كتلة التسجيل الواحدة في الملفّ المولَّد:
+        //
+        //     try {
+        //       flutterEngine.getPlugins().add(new <الصنف>());      ← تُعلَّق
+        //     } catch (Exception e) {
+        //       Log.e(TAG, "Error registering plugin <الاسم>, <الصنف>", e);
+        //     }
+        //
+        // فسطرُ `Log.e` هو ما يحمل اسمَ الإضافة، وسطرُ الإضافة فوقه بسطرين.
+        // و`catch (Exception e)` على كتلةٍ فارغةٍ ترجمةٌ صحيحةٌ في Java.
+        def lines = registrantFile.readLines()
+        def touched = []
+        lines.eachWithIndex { line, i ->
+            devNames.each { name ->
+                if (!line.contains("Error registering plugin ${name},") || i < 2) {
+                    return
+                }
+                def target = lines[i - 2]
+                if (target.contains("getPlugins().add(new ")) {
+                    lines[i - 2] = target.replaceFirst(/(\s*)/, '$1// ')
+                    touched << name
+                }
+            }
+        }
+        if (!touched.isEmpty()) {
+            registrantFile.text = lines.join(System.lineSeparator()) + System.lineSeparator()
+            logger.lifecycle("GeneratedPluginRegistrant: dropped dev-dependency plugins ${touched}")
+        }
+    }
+}
+
+tasks.configureEach { t ->
+    if (t.name ==~ /compile.*ReleaseJavaWithJavac/) {
+        t.dependsOn(stripDevDependencyPlugins)
+    }
+}

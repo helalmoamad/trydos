@@ -97,19 +97,19 @@ class EnterPhoneScreenV2 extends StatelessWidget {
             onTap: onClose!,
             semantics: LocaleKeys.close.tr(),
           ),
-        Positioned(
+        PositionedDirectional(
           top: AuthXd.headTitle.h,
-          left: AuthXd.textLeft.w,
+          start: AuthXd.textLeft.w,
           child: XdText(
             authHeadingKey(flow).tr(),
             size: 30,
             weight: XdWeight.bold,
           ),
         ),
-        Positioned(
+        PositionedDirectional(
           top: AuthXd.headLine2.h,
-          left: AuthXd.textLeft.w,
-          right: AuthXd.boxLeft.w,
+          start: AuthXd.textLeft.w,
+          end: AuthXd.boxLeft.w,
           child: XdText(
             LocaleKeys.enter_your_phonenumber_registered_with_us.tr(),
             size: 16,
@@ -118,10 +118,10 @@ class EnterPhoneScreenV2 extends StatelessWidget {
         ),
         // السطرُ الثالثُ وعلامتُه: الأيقونةُ تتبع الجملةَ بفراغٍ من الملفّ،
         // لا على x ثابت — فالجملةُ مترجمةٌ ويتبدّل طولُها.
-        Positioned(
+        PositionedDirectional(
           top: AuthXd.headLine3.h,
-          left: AuthXd.textLeft.w,
-          right: AuthXd.boxLeft.w,
+          start: AuthXd.textLeft.w,
+          end: AuthXd.boxLeft.w,
           child: _iconLine(
             text: LocaleKeys.we_will_send_code.tr(),
             size: 12,
@@ -131,10 +131,10 @@ class EnterPhoneScreenV2 extends StatelessWidget {
             gap: AuthIconGap.phone,
           ),
         ),
-        Positioned(
+        PositionedDirectional(
           top: AuthXd.headLine4.h,
-          left: AuthXd.textLeft.w,
-          right: AuthXd.boxLeft.w,
+          start: AuthXd.textLeft.w,
+          end: AuthXd.boxLeft.w,
           child: _iconLine(
             text: LocaleKeys.your_privacy_is_completely_safe.tr(),
             size: 11,
@@ -144,9 +144,9 @@ class EnterPhoneScreenV2 extends StatelessWidget {
             gap: _shieldGap,
           ),
         ),
-        Positioned(
+        PositionedDirectional(
           top: AuthXd.boxTop.h,
-          left: AuthXd.boxLeft.w,
+          start: AuthXd.boxLeft.w,
           child: AuthPhoneBox(
             value: phone,
             onChanged: onPhone,
@@ -159,10 +159,10 @@ class EnterPhoneScreenV2 extends StatelessWidget {
           ),
         ),
         if (error != null && error!.isNotEmpty)
-          Positioned(
+          PositionedDirectional(
             top: (AuthXd.boxTop + AuthXd.boxHeight + 10).h,
-            left: AuthXd.boxLeft.w,
-            right: AuthXd.boxLeft.w,
+            start: AuthXd.boxLeft.w,
+            end: AuthXd.boxLeft.w,
             child: XdText(
               error!,
               size: 12,

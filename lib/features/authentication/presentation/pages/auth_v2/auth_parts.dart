@@ -61,6 +61,7 @@ class AuthCorner extends StatelessWidget {
     required this.size,
     required this.onTap,
     required this.semantics,
+    this.top = AuthXd.controlCloseTop,
   });
 
   final String icon;
@@ -68,10 +69,20 @@ class AuthCorner extends StatelessWidget {
   final VoidCallback onTap;
   final String semantics;
 
+  /// y الزرّ على اللوح.
+  ///
+  /// > «الزرُّ الواحدُ في الزاوية العليا اليمنى. وكلاهما 30 عن اليمين.»
+  /// > — والإكسُ على **10 تحت شريط حالة الجهاز** (`control.closeTop`)،
+  /// > وماسحُ QR في «ابدأ» وحدَه على 60 (`control.top`).
+  ///
+  /// والويبُ يُضيف إلى الإكس الحافّةَ الآمنة (`controlTop()`)، وعندنا
+  /// `AuthBoard` داخل `Scaffold` بلا `SafeArea`، فتُضاف هنا.
+  final double top;
+
   @override
   Widget build(BuildContext context) {
     return PositionedDirectional(
-      top: AuthXd.controlTop.h,
+      top: top.h + MediaQuery.paddingOf(context).top,
       end: AuthXd.controlRight.w,
       child: Semantics(
         button: true,
@@ -125,9 +136,9 @@ class AuthWideButton extends StatelessWidget {
   final double tracking;
 
   @override
-  Widget build(BuildContext context) => Positioned(
+  Widget build(BuildContext context) => PositionedDirectional(
     top: top,
-    left: AuthXd.boxLeft.w,
+    start: AuthXd.boxLeft.w,
     child: AuthWideBody(
       label: label,
       onTap: onTap,
@@ -258,10 +269,10 @@ class AuthCentredLine extends StatelessWidget {
         ).copyWith(letterSpacing: tracking * size),
       ),
     );
-    return Positioned(
+    return PositionedDirectional(
       top: top,
-      left: 0,
-      right: 0,
+      start: 0,
+      end: 0,
       child: onTap == null ? line : XdTap(scale: 1, onTap: onTap, child: line),
     );
   }

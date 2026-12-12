@@ -398,10 +398,10 @@ class _EmailCodeSheetV2State extends State<EmailCodeSheetV2> {
   /// تعلو حافّتها السفلى بـ2 (فالصناديقُ 60). فهي موضوعةٌ وضعاً مطلقاً كما
   /// في لوح الدخول، لا بهامشٍ في عمود — ولا هامشَ سالبٌ في Flutter.
   Widget _message(String text) {
-    return Positioned(
+    return PositionedDirectional(
       top: 58.h,
-      left: 0,
-      right: 0,
+      start: 0,
+      end: 0,
       child: XdText(
         text,
         size: 11,

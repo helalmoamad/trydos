@@ -31,6 +31,8 @@ import 'package:trydos/features/app/blocs/app_bloc/app_bloc.dart';
 import 'package:trydos/features/app/blocs/app_bloc/app_event.dart';
 import 'package:trydos/features/authentication/presentation/manager/auth_bloc.dart';
 import 'package:trydos/features/authentication/presentation/pages/qr_account_import.dart';
+import 'package:trydos/features/home/presentation/manager/homeBloc/home_bloc.dart';
+import 'package:trydos/features/home/presentation/manager/homeBloc/home_event.dart';
 import 'package:trydos/features/wallet/presentation/pages/wallet_pin_boxes.dart';
 import 'package:trydos/generated/locale_keys.g.dart';
 import 'package:trydos/routes/router.dart';
@@ -44,17 +46,32 @@ import 'enter_phone_screen_v2.dart';
 import 'enter_pin_screen_v2.dart';
 import 'get_started_screen_v2.dart';
 import 'input_name_screen_v2.dart';
+import 'country_picker_v2.dart';
 import 'outcome_screen_v2.dart';
+import 'quick_preview_v2.dart';
 import 'qr_sheet_v2.dart';
 import 'select_method_screen_v2.dart';
 import 'success_screen_v2.dart';
 import 'terms_screen_v2.dart';
 
 class RegistrationPageV2 extends StatefulWidget {
-  const RegistrationPageV2({super.key, this.fromLogOut = false});
+  const RegistrationPageV2({
+    super.key,
+    this.fromLogOut = false,
+    this.initialStep,
+  });
 
   /// خروجٌ من الحساب: لا إغلاقَ للصفحة ولا رجوع — كما في القديم.
   final bool? fromLogOut;
+
+  /// من أين يبدأ المسار — `initialStep` في `NewLoginWidget`.
+  ///
+  /// > الويبُ يفتح على [AuthStep.quickPreview] افتراضاً، وقشرةُ الديمو تفتح
+  /// > على [AuthStep.countryPicker] **في أوّل تشغيلٍ وحدَه**؛ وما بعده يفتح
+  /// > الدخولُ على «ابدأ» مباشرةً (`Demo1Shell`: `intro && !introRun.done`).
+  ///
+  /// وتُترك `null` فتُقرَّر من حال الدولة — انظر [_firstStep].
+  final AuthStep? initialStep;
 
   @override
   State<RegistrationPageV2> createState() => _RegistrationPageV2State();
@@ -65,7 +82,15 @@ class _RegistrationPageV2State extends State<RegistrationPageV2> {
   late final AuthBloc _auth = BlocProvider.of<AuthBloc>(context);
   late final AppBloc _app = BlocProvider.of<AppBloc>(context);
 
-  AuthStep _step = AuthStep.getStarted;
+  late AuthStep _step = _firstStep;
+
+  /// من أين يبدأ المسار: **المعاينةُ السريعة**، كما يبدأ الويب
+  /// (`initialStep = 'quick-preview'` في `NewLoginWidget`). ومنها «ابدأ».
+  ///
+  /// وأمّا اختيارُ الدولة فليس من هذا المسار: بوّابتُه في `base_page` كما
+  /// كانت — بلدٌ مدعومٌ فالصفحةُ الرئيسة مباشرةً ولا يظهر المنتقي أصلاً،
+  /// وغيرُ مدعومٍ فالمنتقي. ولم يتبدّل من ذلك إلّا **شكلُ** المنتقي.
+  AuthStep get _firstStep => widget.initialStep ?? AuthStep.quickPreview;
   bool _forward = true;
 
   /// `fromLogin` في القديم: دخولٌ أم إنشاءُ حساب.
@@ -88,6 +113,12 @@ class _RegistrationPageV2State extends State<RegistrationPageV2> {
   /// يُعاد تركيبُ الصناديق لتفرغ بعد رمزٍ خاطئ — `key` في الويب.
   int _round = 0;
 
+  /// بدأ المسارُ بالعمود الصاعد (المنتقي أو المعاينة) — `opensWithColumn`
+  /// في `NewLoginWidget`. وعليه يتوقّف الرجوعُ من «ابدأ».
+  bool get _openedWithColumn =>
+      _firstStep == AuthStep.countryPicker ||
+      _firstStep == AuthStep.quickPreview;
+
   // ── المؤقّت والمحاولات: أرقامُ `verify_otp.dart` ومفاتيحُه نفسُها ──────
 
   /// نافذةُ المؤقّت دقيقتان.
@@ -101,6 +132,9 @@ class _RegistrationPageV2State extends State<RegistrationPageV2> {
   int _attemptsLeft = _maxAttemptsPerWindow;
   int _attempt = 1;
   Timer? _tick;
+
+  /// طلبُ الرمز في الطريق — تقفز به أيقونةُ الطريقة المختارة.
+  bool _sending = false;
 
   /// مهلةُ إعادة المحاولة بعد فشل الإرسال — 60 ثانية في
   /// `verification_methods.dart`.
@@ -279,6 +313,18 @@ class _RegistrationPageV2State extends State<RegistrationPageV2> {
     _error = null;
   });
 
+  /// اختيرت دولةٌ من المنتقي — حفظُ `base_page._handleCountrySave` نفسُه:
+  /// يُكتب المعرّفُ، ويُرفع عَلَمُ التوفّر، وتُطلب عملةُ البلد فوراً لأنّ
+  /// الأسعارَ كلَّها مبنيّةٌ عليها.
+  void _onCountryPicked(String iso) {
+    _prefs.setUserChoosedCountryIso(iso.toLowerCase());
+    _prefs.setUserCountryIsAvailable(1);
+    BlocProvider.of<HomeBloc>(
+      context,
+    ).add(GetCurrencyForCountryEvent(afterCountryChange: true));
+    _go(AuthStep.quickPreview);
+  }
+
   /// «لاحقاً» و«ألغِ»: تسجيلُ زائرٍ ثمّ صفحةُ التطبيق — منطقُ زرّ الإلغاء في
   /// `first_registeration_page.dart` و`number_not_registered.dart`.
   Future<void> _leave() async {
@@ -311,6 +357,7 @@ class _RegistrationPageV2State extends State<RegistrationPageV2> {
     setState(() {
       _method = method;
       _error = null;
+      _sending = true;
     });
     _attempt += 1;
     _auth.add(
@@ -425,6 +472,9 @@ class _RegistrationPageV2State extends State<RegistrationPageV2> {
             listenWhen: (AuthState p, AuthState c) =>
                 p.sendOtpStatus != c.sendOtpStatus,
             listener: (BuildContext context, AuthState state) {
+              if (state.sendOtpStatus != SendOtpStatus.loading) {
+                _sending = false;
+              }
               if (state.sendOtpStatus == SendOtpStatus.success) {
                 _retryTick?.cancel();
                 _retryLeft = 0;
@@ -515,6 +565,10 @@ class _RegistrationPageV2State extends State<RegistrationPageV2> {
         ],
         child: Scaffold(
           body: Stack(
+            // **لازمة**: الصندوقُ يأخذ حجمَه من أطفاله **غيرِ الموضوعين**،
+            // ونافذةُ QR وهي مغلقةٌ تُعيد `SizedBox.shrink()` — فيصير صفراً
+            // × صفراً، وتملأ `Positioned.fill` الصفرَ، فتبيضّ الشاشة.
+            fit: StackFit.expand,
             children: <Widget>[
               Positioned.fill(
                 child: AuthStageV2(
@@ -559,12 +613,22 @@ class _RegistrationPageV2State extends State<RegistrationPageV2> {
       case AuthStep.alreadyRegistered:
         _go(AuthStep.enterPhone, forward: false);
       case AuthStep.getStarted:
+        // الويبُ يرجع من «ابدأ» إلى المعاينة (سطر 241 في `NewLoginWidget`)
+        // — وذلك لأنّ المعاينةَ خلفها دائماً هناك. وعندنا ترجع إليها متى
+        // بدأ المسارُ منها، وإلّا خرج.
+        if (_openedWithColumn) {
+          _go(AuthStep.quickPreview, forward: false);
+        } else {
+          _leave();
+        }
+      // والمعاينةُ أوّلُ المسار فلا رجوعَ منها، والمنتقي يُسلّم إليها.
+      case AuthStep.quickPreview:
         _leave();
-      // النجاحُ لا رجوعَ منه، والمعاينةُ والمنتقي وQR ليسا خطوتي مسار هنا.
+      case AuthStep.countryPicker:
+        _go(AuthStep.quickPreview, forward: false);
+      // والنجاحُ لا رجوعَ منه، وQR نافذةٌ لا خطوة.
       case AuthStep.loginSuccess:
       case AuthStep.signupSuccess:
-      case AuthStep.quickPreview:
-      case AuthStep.countryPicker:
       case AuthStep.qrLogin:
         break;
     }
@@ -572,9 +636,19 @@ class _RegistrationPageV2State extends State<RegistrationPageV2> {
 
   Widget _screen() {
     switch (_step) {
-      case AuthStep.getStarted:
-      case AuthStep.quickPreview:
+      // عمودٌ واحدٌ لخطوتين: المنتقي يُعرض **فيه** مكانَ جزء المعاينة، فحين
+      // يُختار بلدٌ ينزلق جزؤه يساراً ويدخل جزءُ المعاينة — واللافتةُ
+      // والشعارُ لا يتحرّكان، فهما ليسا في الجزأين.
       case AuthStep.countryPicker:
+        return QuickPreviewV2(
+          onComplete: () => _go(AuthStep.getStarted),
+          picker: CountryPickerV2(onDone: _onCountryPicked),
+        );
+
+      case AuthStep.quickPreview:
+        return QuickPreviewV2(onComplete: () => _go(AuthStep.getStarted));
+
+      case AuthStep.getStarted:
       case AuthStep.qrLogin:
         return GetStartedScreenV2(
           onExistingAccount: () {
@@ -631,6 +705,8 @@ class _RegistrationPageV2State extends State<RegistrationPageV2> {
           onMethod: _sendOtp,
           onChangeNumber: () => _go(AuthStep.enterPhone, forward: false),
           onClose: _back,
+          // الرمزُ في الطريق: الزرُّ المختارُ تقفز أيقونتُه.
+          busy: _sending,
           blocked: _retryLeft > 0,
           error: _retryLeft > 0
               ? '${LocaleKeys.you_must_wait_for_some_seconds_before_try_again.tr()} ${_retryLeft}s'

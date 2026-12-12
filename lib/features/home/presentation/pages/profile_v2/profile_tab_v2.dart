@@ -280,9 +280,15 @@ class ProfileTabV2 extends StatelessWidget {
   /// الملفّ.
   Widget _clientCard() {
     return Padding(
+      // **من الجهتين**: الكتلةُ عرضُها `sw − 24`، فهي أضيق من العمود باثنتي
+      // عشرة. والعمودُ `crossAxisAlignment: start`، و«البداية» في العربيّة
+      // اليمين — فحشوةٌ من اليسار وحدَها تدفعها إلى الحافّة اليمنى وتجمع
+      // الفراغَ كلَّه على اليسار. وبالحشوتين تملأ العمودَ فلا يبقى للمحاذاة
+      // أثر، ويستوي الصندوقُ في اللغتين على 12 من كلّ جهة — كبطاقات العروض.
       padding: EdgeInsets.only(
         top: (ProfileTabDesign.cardY - 113.5).h,
         left: XdRow.x.w,
+        right: XdRow.x.w,
       ),
       child: GestureDetector(
         onTap: onOpenCard,
@@ -535,9 +541,11 @@ class ProfileTabV2 extends StatelessWidget {
   /// الذي يُبقي 12 عن الحافّتين.
   Widget _statRow() {
     return Padding(
+      // من الجهتين — كما في [_clientCard].
       padding: EdgeInsets.only(
         top: ProfileTabDesign.statGap.h,
         left: XdRow.x.w,
+        right: XdRow.x.w,
       ),
       child: SizedBox(
         width: Xd.fill(XdRow.x),
@@ -669,12 +677,17 @@ class ProfileTabV2 extends StatelessWidget {
     // بـ`Transform` لأنّ `Padding` يرفض السالب.
     if (row.mt < 0) {
       return Padding(
-        padding: EdgeInsets.only(left: XdRow.x.w),
+        // من الجهتين — كما في [_clientCard].
+        padding: EdgeInsets.symmetric(horizontal: XdRow.x.w),
         child: Transform.translate(offset: Offset(0, row.mt.h), child: tile),
       );
     }
     return Padding(
-      padding: EdgeInsets.only(top: row.mt.h, left: XdRow.x.w),
+      padding: EdgeInsets.only(
+        top: row.mt.h,
+        left: XdRow.x.w,
+        right: XdRow.x.w,
+      ),
       child: tile,
     );
   }

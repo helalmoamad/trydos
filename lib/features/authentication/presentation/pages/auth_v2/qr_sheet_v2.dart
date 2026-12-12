@@ -197,8 +197,8 @@ class _QrSheetV2State extends State<QrSheetV2>
         children: <Widget>[
           // الصندوقُ على 90 من اليسار، و(430 − 250) ÷ 2 = 90 — فهو في
           // المنتصف، ولا يتبدّل بالاتّجاه.
-          Positioned(
-            left: AuthXd.qrCodeLeft.w,
+          PositionedDirectional(
+            start: AuthXd.qrCodeLeft.w,
             top: _below(AuthXd.qrCodeTop).h,
             child: _viewfinder(),
           ),
@@ -353,10 +353,10 @@ class _QrSheetV2State extends State<QrSheetV2>
   Widget _laserLine() {
     return AnimatedBuilder(
       animation: CurvedAnimation(parent: _laser, curve: Curves.easeInOut),
-      builder: (BuildContext context, Widget? line) => Positioned(
+      builder: (BuildContext context, Widget? line) => PositionedDirectional(
         top: Curves.easeInOut.transform(_laser.value) * AuthXd.qrCodeSize.w,
-        left: 0,
-        right: 0,
+        start: 0,
+        end: 0,
         child: line!,
       ),
       child: Container(

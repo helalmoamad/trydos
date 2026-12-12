@@ -20,6 +20,8 @@
 library;
 
 import 'package:dotted_border/dotted_border.dart';
+import 'dart:ui' as ui show TextDirection;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -93,7 +95,12 @@ class _WalletPinBoxesState extends State<WalletPinBoxes> {
       onTap: widget.state == WalletPinState.valid
           ? null
           : () => _focus.requestFocus(),
-      child: Stack(
+      // الرمزُ يُقرأ من اليسار إلى اليمين في كلّ لغة: أوّلُ رقمٍ يُكتب في
+      // أوّل صندوقٍ على اليسار. ولولا هذا لانقلب الصفُّ مع العربيّة فبدا
+      // الرمزُ مقلوباً.
+      child: Directionality(
+        textDirection: ui.TextDirection.ltr,
+        child: Stack(
         children: <Widget>[
           Row(
             mainAxisSize: MainAxisSize.min,
@@ -125,8 +132,9 @@ class _WalletPinBoxesState extends State<WalletPinBoxes> {
                 ),
               ),
             ),
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }

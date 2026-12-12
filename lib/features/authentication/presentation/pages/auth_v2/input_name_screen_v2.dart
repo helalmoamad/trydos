@@ -85,19 +85,19 @@ class _InputNameScreenV2State extends State<InputNameScreenV2> {
             onTap: widget.onClose!,
             semantics: LocaleKeys.close.tr(),
           ),
-        Positioned(
+        PositionedDirectional(
           top: AuthXd.headTitle.h,
-          left: AuthXd.textLeft.w,
+          start: AuthXd.textLeft.w,
           child: XdText(
             LocaleKeys.enter_your_name_excl.tr(),
             size: 30,
             weight: XdWeight.bold,
           ),
         ),
-        Positioned(
+        PositionedDirectional(
           top: AuthXd.headLine2.h,
-          left: AuthXd.textLeft.w,
-          right: AuthXd.boxLeft.w,
+          start: AuthXd.textLeft.w,
+          end: AuthXd.boxLeft.w,
           child: XdText(
             LocaleKeys.last_step.tr(),
             size: 16,
@@ -105,19 +105,19 @@ class _InputNameScreenV2State extends State<InputNameScreenV2> {
             maxLines: 2,
           ),
         ),
-        Positioned(
+        PositionedDirectional(
           top: AuthXd.headLine3.h,
-          left: AuthXd.textLeft.w,
-          right: AuthXd.boxLeft.w,
+          start: AuthXd.textLeft.w,
+          end: AuthXd.boxLeft.w,
           child: XdText(
             LocaleKeys.ensure_greater_security_and_protect_funds.tr(),
             size: 12,
             maxLines: 2,
           ),
         ),
-        Positioned(
+        PositionedDirectional(
           top: AuthXd.boxTop.h,
-          left: AuthXd.boxLeft.w,
+          start: AuthXd.boxLeft.w,
           child: _field(),
         ),
       ],

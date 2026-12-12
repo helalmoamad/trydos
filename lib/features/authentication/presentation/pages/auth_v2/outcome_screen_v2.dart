@@ -90,9 +90,9 @@ class OutcomeScreenV2 extends StatelessWidget {
                 onTap: onClose!,
                 semantics: LocaleKeys.close.tr(),
               ),
-            Positioned(
+            PositionedDirectional(
               top: AuthXd.headTitle.h,
-              left: AuthXd.textLeft.w,
+              start: AuthXd.textLeft.w,
               child: XdText(
                 (missing
                         ? LocaleKeys.not_registered_excl
@@ -102,10 +102,10 @@ class OutcomeScreenV2 extends StatelessWidget {
                 weight: XdWeight.bold,
               ),
             ),
-            Positioned(
+            PositionedDirectional(
               top: AuthXd.headLine2.h,
-              left: AuthXd.textLeft.w,
-              right: AuthXd.boxLeft.w,
+              start: AuthXd.textLeft.w,
+              end: AuthXd.boxLeft.w,
               child: XdText(
                 (missing
                         ? LocaleKeys.sorry_this_number_is_not_registered_with_us
@@ -118,10 +118,10 @@ class OutcomeScreenV2 extends StatelessWidget {
             ),
             // الرقمُ وعلامتُه: فراغٌ 6.6 قُرئ من اللوحين — العلامةُ على 148.6
             // والرقمُ ينتهي على 142.
-            Positioned(
+            PositionedDirectional(
               top: AuthXd.headLine3.h,
-              left: AuthXd.textLeft.w,
-              right: AuthXd.boxLeft.w,
+              start: AuthXd.textLeft.w,
+              end: AuthXd.boxLeft.w,
               child: Row(
                 children: <Widget>[
                   Flexible(

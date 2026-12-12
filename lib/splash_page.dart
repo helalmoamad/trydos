@@ -2,8 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+
 import 'package:trydos/base_page.dart';
-import 'package:trydos/core/utils/extensions/build_context.dart';
+import 'package:trydos/common/constant/design/xd_design.dart';
+import 'package:trydos/features/authentication/presentation/pages/auth_v2/auth_logo_motion.dart';
+import 'package:trydos/features/authentication/presentation/pages/auth_v2/demo_design.dart';
 import 'package:trydos/core/utils/extensions/string.dart';
 import 'package:trydos/core/utils/last_pages_tracker.dart';
 import 'package:trydos/features/app/blocs/app_bloc/app_bloc.dart';
@@ -133,11 +137,18 @@ class _SplashPageState extends State<SplashPage> {
         devLog(
           "SSSSSSSSSSSSSSSSSSSSSSS*///*/*/S${prefsRepository.marketToken.isNullOrEmpty}",
         );
-        context.go(
-          prefsRepository.marketToken.isNullOrEmpty
-              ? GRouter.config.applicationRoutes.kRegistrationPage
-              : GRouter.config.applicationRoutes.kBasePage,
-        );
+        // الكلمةُ تبقى في منتصف الشاشة [_hold] قبل أن تنتقل الصفحة.
+        //
+        // وتُنتظر **بقيّتُها** لا كلُّها: ما استغرقه الفحصُ محسوبٌ منها، فإن
+        // طال الفحصُ أكثرَ منها انتقلت الصفحةُ حين يفرغ.
+        Future<void>.delayed(_remainingHold, () {
+          if (!mounted) return;
+          context.go(
+            prefsRepository.marketToken.isNullOrEmpty
+                ? GRouter.config.applicationRoutes.kRegistrationPage
+                : GRouter.config.applicationRoutes.kBasePage,
+          );
+        });
       },
     );
     super.initState();
@@ -162,6 +173,22 @@ class _SplashPageState extends State<SplashPage> {
     super.didChangeDependencies();
   }
 
+  /// كم تبقى الكلمةُ في منتصف الشاشة.
+  ///
+  /// الويبُ يعرضها ثمانياً ([PreviewXd.wordmarkHold])، وشاشةُ إقلاعِ التطبيق
+  /// ثلاثاً بطلبٍ منّا — وهي مدّةُ دورة البناء السينمائيّ نفسُها، فتُرى
+  /// كاملةً ثمّ تنتقل الصفحة.
+  static const Duration _hold = Duration(seconds: 3);
+
+  /// متى فُتحت الشاشة — تُقاس منه مدّةُ بقاء الكلمة.
+  final DateTime _openedAt = DateTime.now();
+
+  /// ما بقي منها.
+  Duration get _remainingHold {
+    final Duration left = _hold - DateTime.now().difference(_openedAt);
+    return left.isNegative ? Duration.zero : left;
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocListener<ChatBloc, ChatState>(
@@ -173,9 +200,22 @@ class _SplashPageState extends State<SplashPage> {
       },
       listenWhen: (p, c) =>
           p.chatToNavigateFromTerminated != c.chatToNavigateFromTerminated,
+      // شاشةُ الإقلاع بالتصميم الجديد: الكلمةُ في منتصف الشاشة وهي تُبنى —
+      // ما يعرضه الويبُ في أوّل ثوانيه (`quick-preview-wordmark`): بناءٌ
+      // سينمائيٌّ مرّةً بلا تكرار، **والحروفُ تقف ساكنةً** والعيونُ تهبط
+      // حولها. وقياسُها 176 × 88 كما في `PreviewWordmark`.
+      //
+      // وأمّا الشعارُ القديم (`logo`: العلامةُ الحمراء وكلمتُها) فمنطقُه
+      // قائمٌ ومواضعُ استعماله باقية، ولم يعد يُعرض هنا.
       child: Scaffold(
-        backgroundColor: context.colorScheme.surface,
-        body: Center(child: logo),
+        backgroundColor: XdColors.white,
+        body: Center(
+          child: AuthLogoMark(
+            variant: LogoVariant.header,
+            slot: LogoSlots.quickPreviewWordmark,
+            size: PreviewXd.wordmarkWidth.w,
+          ),
+        ),
       ),
     );
   }

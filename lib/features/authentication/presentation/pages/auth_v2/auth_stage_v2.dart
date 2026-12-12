@@ -96,6 +96,12 @@ class AuthStageV2 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // **الحركةُ يساراً في كلّ لغة**: الصفحةُ التالية تدخل من اليمين وتمضي
+    // يساراً، والسابقةُ تخرج يساراً — وهو ما يفعله الويب
+    // (`x: direction > 0 ? '100%' : '-100%'`)، وما تفعله شرائحُ المعاينة.
+    //
+    // و`SlideTransition` لا تعكس إزاحتَها مع الاتّجاه ما لم تُعطَ
+    // `textDirection` — فهي فيزيائيّةٌ، فالاتّجاهُ ثابتٌ لا يتبدّل بالعربيّة.
     final double from = forward ? 1 : -1;
     return Stack(
       children: <Widget>[
@@ -106,11 +112,20 @@ class AuthStageV2 extends StatelessWidget {
               switchInCurve: AuthSlide.ease,
               switchOutCurve: AuthSlide.ease,
               // الداخلةُ فوق الخارجة، وكلتاهما تشغل الصندوق كلَّه.
+              //
+              // **ولا تُلفُّ واحدةٌ منهما بشيء**: `AnimatedSwitcher` يُعطي كلَّ
+              // شاشةٍ `KeyedSubtree` بمفتاحٍ خاصٍّ بها كي تُطابَق بمفتاحها حين
+              // يقصر الصفُّ عند انتهاء الانزلاق. فلفُّها بـ`Positioned.fill`
+              // بلا مفتاحٍ يُخفي ذلك المفتاح: تصير المطابقةُ بالترتيب، فيجد
+              // الموضعُ الأوّل — وكان للخارجة — مفتاحَ الداخلةِ تحته، فتُسقَط
+              // شجرتُها كلُّها وتُبنى من جديد: تُفقَد الحالةُ و`FocusNode`،
+              // فينغلق الكيبورد في شاشة الرمز ثمّ يُفتح بعد 300ms أخرى.
+              //
+              // و`StackFit.expand` تُشغل الصندوقَ كلَّه بلا لفٍّ — وقيدُ
+              // `Positioned.fill` فوقنا ضيّقٌ، فالقياسُ هو هو.
               layoutBuilder: (Widget? current, List<Widget> previous) => Stack(
-                children: <Widget>[
-                  ...previous.map((Widget w) => Positioned.fill(child: w)),
-                  if (current != null) Positioned.fill(child: current),
-                ],
+                fit: StackFit.expand,
+                children: <Widget>[...previous, if (current != null) current],
               ),
               transitionBuilder: (Widget screen, Animation<double> t) {
                 // `t` يمضي من 0 إلى 1 للداخلة، ويرجع من 1 إلى 0 للخارجة —

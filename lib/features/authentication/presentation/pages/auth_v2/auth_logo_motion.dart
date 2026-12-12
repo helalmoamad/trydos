@@ -753,8 +753,8 @@ class _AuthLogoMarkState extends State<AuthLogoMark>
   /// النقطةُ دائرةٌ تُرسم رسماً، لا صورةً تُحمَّل — ونصفُ قطرها ومركزُها من
   /// الهندسة.
   Widget _dot(LogoGeometry geo, double k, Offset centre, DotFrame d) =>
-      Positioned(
-        left: (centre.dx - geo.dotR) * k,
+      PositionedDirectional(
+        start: (centre.dx - geo.dotR) * k,
         top: (centre.dy - geo.dotR) * k,
         child: Transform.translate(
           offset: Offset(d.x * k, d.y * k),

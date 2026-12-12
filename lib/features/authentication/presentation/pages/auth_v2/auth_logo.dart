@@ -122,12 +122,12 @@ class AuthLogoLayer extends StatelessWidget {
           builder: (BuildContext context, BoxConstraints box) {
             return Stack(
               children: <Widget>[
-                AnimatedPositioned(
+                AnimatedPositionedDirectional(
                   duration: AuthSlide.duration,
                   curve: AuthSlide.ease,
                   top: topFor(stop, box.maxHeight),
-                  left: 0,
-                  right: 0,
+                  start: 0,
+                  end: 0,
                   child: Center(
                     child: AuthBadge(tone: tone, slot: slot),
                   ),

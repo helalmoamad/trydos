@@ -43,7 +43,8 @@ import 'package:trydos/features/home/data/models/get_list_of_customer_addresses_
 import 'package:trydos/features/home/presentation/pages/profile_v2/address_form_host_v2.dart';
 import 'package:trydos/features/home/presentation/pages/profile_v2/photo_page_v2.dart';
 import 'package:trydos/features/home/presentation/pages/profile_v2/client_id_page_v2.dart';
-import 'package:trydos/features/wallet/presentation/pages/wallet_page_v2.dart';
+// مُعلَّقٌ مع سطر الانتقال في `_openWalletV2` — يُعادان معاً.
+// import 'package:trydos/features/wallet/presentation/pages/wallet_page_v2.dart';
 import 'package:trydos/features/authentication/data/models/verify_otp_sign_up_and_in_response_model.dart'
     show User;
 
@@ -658,9 +659,11 @@ class _ProfileHomePageState extends State<ProfileHomePage> {
   /// البيانات والبلوك قائمةٌ في `features/wallet/`، وتشغيلُها سطرٌ واحد
   /// (`kWalletApisLive`).
   void _openWalletV2() {
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => const WalletPageV2()));
+    // مُعلَّقٌ مؤقّتاً بطلبٍ: البطاقةُ تُعرض ولا تنتقل، حتّى يُفتح غداً.
+    // ويُفتح بإزالة التعليق — لا شيءَ غيرُه.
+    // Navigator.of(
+    //   context,
+    // ).push(MaterialPageRoute(builder: (_) => const WalletPageV2()));
   }
 
   /// بطاقات العروض الثلاث.

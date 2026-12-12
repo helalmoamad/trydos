@@ -57,7 +57,7 @@ import 'features/chat/presentation/manager/chat_event.dart';
 // ولم يُوصَلا بالمسار بعد، ولم يُفتح شيءٌ منه على جهاز.
 //
 // فحين يكتمل: `true`، ثمّ يُحذف هذا المفتاحُ وصفحةُ التسجيل القديمة.
-const bool kNewLoginReady = false;
+const bool kNewLoginReady = true;
 
 @pragma('vm:entry-point')
 showCallKitIncoming(

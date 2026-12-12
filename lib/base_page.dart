@@ -20,6 +20,8 @@ import 'package:trydos/features/app/my_cached_network_image.dart';
 import 'package:trydos/generated/locale_keys.g.dart';
 import 'package:flutter/services.dart';
 import 'package:trydos/features/authentication/presentation/manager/auth_bloc.dart';
+import 'package:trydos/features/authentication/presentation/pages/auth_v2/country_picker_v2.dart';
+import 'package:trydos/features/authentication/presentation/pages/auth_v2/quick_preview_v2.dart';
 import 'package:trydos/features/authentication/presentation/widgets/session_expired_dialog.dart';
 import 'package:trydos/features/home/presentation/manager/BoutiqueBloc/boutique_bloc.dart';
 import 'package:trydos/features/home/presentation/manager/BoutiqueBloc/boutique_event.dart';
@@ -214,6 +216,38 @@ handleOpenChatPageFromNotificationInBackground(
 }
 
 extension _CountryRestrictionUI on _BasePageState {
+  /// بوّابةُ الدولة بالتصميم الجديد — عمودُ المعاينة السريعة وفيه منتقي
+  /// الدولة (`Ramaaz pay signin – 16`).
+  ///
+  /// > وهو **أربعُ دولٍ** كما رسمها الملفّ: خريطتُه أربعةُ مساراتٍ في
+  /// > `countryMap.svg`، لا قائمةٌ تأتي من الخادم. فإن أضاف الخادمُ دولةً
+  /// > خامسةً لم تظهر هنا — وهذا قرارٌ متّخذٌ لا سهو.
+  ///
+  /// واختيارُ بلدٍ يحفظه كما كانت تحفظه الشاشةُ القديمة: المعرّفُ ثمّ
+  /// [_handleCountrySave] نفسُها — فيُرفع عَلَمُ التوفّر وتُطلب العملة،
+  /// وتُفتح الصفحةُ على التطبيق.
+  ///
+  /// والمعاينةُ السريعةُ لا تُبلَغ من هنا: أوّلُ اختيارٍ يُعيد بناءَ الصفحة
+  /// على التطبيق، فتذهب البوّابةُ كلُّها.
+  Widget _countryPickerV2(bool visible) => QuickPreviewV2(
+    // بلا انتظار: الويبُ يحجز ثماني ثوانٍ للكلمة وسطَ الشاشة لأنّه صفحةُ
+    // ويبٍ لا إقلاعَ لها، وعندنا `SplashPage` هي تلك اللحظة. فالبوّابةُ
+    // تظهر فور الإقلاع كما كانت تظهر الشاشةُ القديمة.
+    hold: Duration.zero,
+    onComplete: () {},
+    picker: CountryPickerV2(
+      onDone: (String iso) {
+        _prefsRepository.setUserChoosedCountryIso(iso.toLowerCase());
+        _handleCountrySave(visible);
+      },
+    ),
+  );
+
+  /// شاشةُ تقييد الدولة القديمة — **لم تعد تُعرض**.
+  ///
+  /// بقيت كما هي: تعرض ما يُرسله الخادمُ من دول، ومنطقُها سليم. فإن أُريد
+  /// الرجوعُ إليها فموضعُ النداء واحدٌ، في `build` أدناه.
+  // ignore: unused_element
   Widget _buildCountryRestrictionView(HomeState homestate, bool visible) {
     final countries = homestate.getAllowedCountriesModel?.data?.countries ?? [];
 
@@ -1724,10 +1758,7 @@ class _BasePageState extends State<BasePage> with WidgetsBindingObserver {
                                           HideBottomNavigationBar(true),
                                         );
                                   return !visible
-                                      ? _buildCountryRestrictionView(
-                                          homestate,
-                                          visible,
-                                        )
+                                      ? _countryPickerV2(visible)
                                       : Stack(
                                           alignment: Alignment.topCenter,
                                           children: [

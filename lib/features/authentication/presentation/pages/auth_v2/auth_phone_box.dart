@@ -15,6 +15,8 @@
 /// > `#5D5C5D` فيما سوى ذلك.
 library;
 
+import 'dart:ui' as ui show TextDirection;
+
 import 'package:country_flags/country_flags.dart';
 import 'package:dotted_border/dotted_border.dart';
 import 'package:flutter/material.dart';
@@ -69,6 +71,9 @@ class AuthPhoneBox extends StatefulWidget {
   static const double iconLeft = 19.7;
   static const double iconW = 20.9;
   static const double iconH = 24.3;
+
+  /// علامةُ الزائد على 52، والرقمُ على 65 — وبينهما وبين أيقونة الهاتف
+  /// (تنتهي على 40.6) فراغُ الملفّ نفسُه.
   static const double plusLeft = 52;
   static const double numberLeft = 65;
   static const double sendRight = 20;
@@ -108,106 +113,121 @@ class _AuthPhoneBoxState extends State<AuthPhoneBox> {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: _focus.requestFocus,
-      child: SizedBox(
-        width: Xd.fill(AuthXd.boxLeft),
-        height: AuthXd.boxHeight.h,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: <Widget>[
-            Positioned.fill(
-              child: DottedBorder(
-                padding: EdgeInsets.zero,
-                borderType: BorderType.RRect,
-                strokeCap: StrokeCap.round,
-                strokeWidth: 0.5,
-                dashPattern: const <double>[3, 3],
-                radius: Radius.circular(AuthXd.boxRadius.r),
-                color: _lit ? AuthColors.termsLink : AuthColors.dash,
-                child: const SizedBox.expand(),
-              ),
-            ),
-            // صورةُ الهاتف، موسَّطةً رأسياً في الصندوق، وتخبو ما دام فارغاً.
-            PositionedDirectional(
-              start: AuthPhoneBox.iconLeft.w,
-              top: ((AuthXd.boxHeight - AuthPhoneBox.iconH) / 2).h,
-              child: Opacity(
-                opacity: typed ? 1 : 0.5,
-                child: SvgPicture.asset(
-                  'assets/svg/$kAuthSvg/phone.svg',
-                  width: AuthPhoneBox.iconW.w,
-                  height: AuthPhoneBox.iconH.w,
+      // الرقمُ ومفتاحُ دولته والعلمُ تُقرأ من اليسار إلى اليمين في كلّ لغة:
+      // رقمُ الهاتف ليس نصّاً عربيّاً يُقلَب، والمفتاحُ يسبقه دائماً.
+      child: Directionality(
+        textDirection: ui.TextDirection.ltr,
+        child: SizedBox(
+          width: Xd.fill(AuthXd.boxLeft),
+          height: AuthXd.boxHeight.h,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: <Widget>[
+              Positioned.fill(
+                child: DottedBorder(
+                  padding: EdgeInsets.zero,
+                  borderType: BorderType.RRect,
+                  strokeCap: StrokeCap.round,
+                  strokeWidth: 0.5,
+                  dashPattern: const <double>[3, 3],
+                  radius: Radius.circular(AuthXd.boxRadius.r),
+                  color: _lit ? AuthColors.termsLink : AuthColors.dash,
+                  child: const SizedBox.expand(),
                 ),
               ),
-            ),
-            // العلمُ يركب الحافّة العليا.
-            PositionedDirectional(
-              start: AuthPhoneBox.flagLeft.w,
-              top: AuthPhoneBox.flagTop.h,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(2.r),
-                child: SizedBox(
-                  width: AuthPhoneBox.flagW.w,
-                  height: AuthPhoneBox.flagH.h,
-                  child: _flag(),
-                ),
-              ),
-            ),
-            PositionedDirectional(
-              start: AuthPhoneBox.plusLeft.w,
-              top: AuthPhoneBox.lineTop.h,
-              child: XdText(
-                '+${widget.dialCode}',
-                size: 16,
-                weight: XdWeight.medium,
-                color: typed ? XdColors.ink : XdColors.grey,
-              ),
-            ),
-            PositionedDirectional(
-              start: AuthPhoneBox.numberLeft.w,
-              top: AuthPhoneBox.lineTop.h,
-              end: (AuthPhoneBox.sendRight + AuthPhoneBox.sendSize + 5).w,
-              child: SizedBox(
-                height: Xd.lineBox(16).h,
-                child: TextField(
-                  controller: _text,
-                  focusNode: _focus,
-                  keyboardType: TextInputType.phone,
-                  inputFormatters: <TextInputFormatter>[
-                    FilteringTextInputFormatter.digitsOnly,
-                    LengthLimitingTextInputFormatter(15),
-                  ],
-                  onChanged: widget.onChanged,
-                  onSubmitted: (_) => widget.onSend(),
-                  cursorColor: XdColors.ink,
-                  cursorWidth: 1,
-                  style: xdTextStyle(size: 16, weight: XdWeight.medium),
-                  decoration: InputDecoration(
-                    isCollapsed: true,
-                    border: InputBorder.none,
-                    contentPadding: EdgeInsets.zero,
-                    hintText: widget.hint,
-                    hintStyle: xdTextStyle(size: 16, color: XdColors.hint),
-                  ),
-                ),
-              ),
-            ),
-            PositionedDirectional(
-              end: AuthPhoneBox.sendRight.w,
-              top: AuthPhoneBox.lineTop.h,
-              child: Opacity(
-                opacity: widget.busy ? 0.5 : 1,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: widget.busy ? null : widget.onSend,
+              // صورةُ الهاتف، موسَّطةً رأسياً في الصندوق، وتخبو ما دام فارغاً.
+              PositionedDirectional(
+                start: AuthPhoneBox.iconLeft.w,
+                top: ((AuthXd.boxHeight - AuthPhoneBox.iconH) / 2).h,
+                child: Opacity(
+                  opacity: typed ? 1 : 0.5,
                   child: SvgPicture.asset(
-                    'assets/svg/$kAuthSvg/arrow-right.svg',
-                    width: AuthPhoneBox.sendSize.w,
-                    height: AuthPhoneBox.sendSize.w,
+                    'assets/svg/$kAuthSvg/phone.svg',
+                    width: AuthPhoneBox.iconW.w,
+                    height: AuthPhoneBox.iconH.w,
                   ),
                 ),
               ),
-            ),
-          ],
+              // العلمُ يركب الحافّة العليا.
+              PositionedDirectional(
+                start: AuthPhoneBox.flagLeft.w,
+                top: AuthPhoneBox.flagTop.h,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(2.r),
+                  child: SizedBox(
+                    width: AuthPhoneBox.flagW.w,
+                    height: AuthPhoneBox.flagH.h,
+                    child: _flag(),
+                  ),
+                ),
+              ),
+              // **علامةُ الزائد وحدَها، لا مفتاحُ الدولة.**
+              //
+              // الملفُّ يرسم `+963` ثمّ الرقمَ بعده، لأنّ الويبَ يعرف المفتاحَ
+              // من منتقي دولةٍ قبل الكتابة. ومنطقُنا غيرُه: المشتري يكتب
+              // الرقمَ **كاملاً بمفتاحه**، ومنه تُعرف الدولةُ ويُرسم علمُها
+              // (`insert_phone_tab.dart`). فرسمُ المفتاح هنا يُكرّره: يظهر
+              // `+963` ثمّ `963934330019` متراكبين.
+              //
+              // فالزائدُ وحدَه في موضع الملفّ، والرقمُ يليه مباشرةً.
+              PositionedDirectional(
+                start: AuthPhoneBox.plusLeft.w,
+                top: AuthPhoneBox.lineTop.h,
+                child: XdText(
+                  '+',
+                  size: 16,
+                  weight: XdWeight.medium,
+                  color: typed ? XdColors.ink : XdColors.grey,
+                ),
+              ),
+              PositionedDirectional(
+                start: AuthPhoneBox.numberLeft.w,
+                top: AuthPhoneBox.lineTop.h,
+                end: (AuthPhoneBox.sendRight + AuthPhoneBox.sendSize + 5).w,
+                child: SizedBox(
+                  height: Xd.lineBox(16).h,
+                  child: TextField(
+                    controller: _text,
+                    focusNode: _focus,
+                    keyboardType: TextInputType.phone,
+                    inputFormatters: <TextInputFormatter>[
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(15),
+                      _GroupPhone(widget.dialCode),
+                    ],
+                    onChanged: widget.onChanged,
+                    onSubmitted: (_) => widget.onSend(),
+                    cursorColor: XdColors.ink,
+                    cursorWidth: 1,
+                    style: xdTextStyle(size: 16, weight: XdWeight.medium),
+                    decoration: InputDecoration(
+                      isCollapsed: true,
+                      border: InputBorder.none,
+                      contentPadding: EdgeInsets.zero,
+                      hintText: widget.hint,
+                      hintStyle: xdTextStyle(size: 16, color: XdColors.hint),
+                    ),
+                  ),
+                ),
+              ),
+              PositionedDirectional(
+                end: AuthPhoneBox.sendRight.w,
+                top: AuthPhoneBox.lineTop.h,
+                child: Opacity(
+                  opacity: widget.busy ? 0.5 : 1,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: widget.busy ? null : widget.onSend,
+                    child: SvgPicture.asset(
+                      'assets/svg/$kAuthSvg/arrow-right.svg',
+                      width: AuthPhoneBox.sendSize.w,
+                      height: AuthPhoneBox.sendSize.w,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -222,4 +242,41 @@ class _AuthPhoneBoxState extends State<AuthPhoneBox> {
       shape: RoundedRectangle(2.r),
     ),
   );
+}
+
+/// يُجمّع الرقمَ وهو يُكتب: مفتاحُ الدولة، ثمّ ثلاثةٌ ثلاثة.
+///
+/// > `963 999 999 999`
+///
+/// وهي قاعدةُ `PhoneNumberFormatter` القديمة بعينها
+/// (`phone_form_fields.dart`): المفتاحُ أوّلاً وبعده فراغ، ثمّ فراغٌ كلَّ
+/// ثلاثة أرقام. والفراغاتُ للعين وحدَها — `_phone` يحذفها قبل الإرسال.
+class _GroupPhone extends TextInputFormatter {
+  const _GroupPhone(this.dialCode);
+
+  /// مفتاحُ الدولة بلا «+»، أو فارغٌ ما لم تُعرَف بعد.
+  final String dialCode;
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue old,
+    TextEditingValue value,
+  ) {
+    final String digits = value.text.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.isEmpty) return value;
+
+    final int head = dialCode.isEmpty || !digits.startsWith(dialCode)
+        ? 0
+        : dialCode.length;
+    final StringBuffer out = StringBuffer(digits.substring(0, head));
+    for (int i = head; i < digits.length; i += 1) {
+      if ((i - head) % 3 == 0 && i != 0) out.write(' ');
+      out.write(digits[i]);
+    }
+    final String text = out.toString();
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+  }
 }

@@ -74,7 +74,8 @@ class SelectMethodScreenV2 extends StatelessWidget {
   static const double _shieldGap = 10.5;
   static const double _editGap = 5;
 
-  /// x الزرّين.
+  /// x الزرّين — **فيزيائيّةٌ لا تنعكس**: واتساب على اليسار والرسالةُ على
+  /// اليمين في كلّ لغة، كما يرسمهما الملفّ.
   static double _left(AuthMethod kind) => switch (kind) {
     AuthMethod.whatsapp => AuthXd.boxLeft,
     AuthMethod.sms => AuthXd.boxLeft + AuthXd.methodWidth + AuthXd.methodGap,
@@ -91,19 +92,19 @@ class SelectMethodScreenV2 extends StatelessWidget {
             onTap: onClose!,
             semantics: LocaleKeys.close.tr(),
           ),
-        Positioned(
+        PositionedDirectional(
           top: AuthXd.headTitle.h,
-          left: AuthXd.textLeft.w,
+          start: AuthXd.textLeft.w,
           child: XdText(
             authHeadingKey(flow).tr(),
             size: 30,
             weight: XdWeight.bold,
           ),
         ),
-        Positioned(
+        PositionedDirectional(
           top: AuthXd.headLine2.h,
-          left: AuthXd.textLeft.w,
-          right: AuthXd.boxLeft.w,
+          start: AuthXd.textLeft.w,
+          end: AuthXd.boxLeft.w,
           child: XdText(
             LocaleKeys.choose_verification_method.tr(),
             size: 16,
@@ -111,10 +112,10 @@ class SelectMethodScreenV2 extends StatelessWidget {
             maxLines: 2,
           ),
         ),
-        Positioned(
+        PositionedDirectional(
           top: AuthXd.headLine3.h,
-          left: AuthXd.textLeft.w,
-          right: AuthXd.boxLeft.w,
+          start: AuthXd.textLeft.w,
+          end: AuthXd.boxLeft.w,
           child: _iconLine(
             text: LocaleKeys.we_will_send_code.tr(),
             size: 12,
@@ -124,10 +125,10 @@ class SelectMethodScreenV2 extends StatelessWidget {
           ),
         ),
         // الرقمُ و«تعديل»: سطرٌ أزرقُ واحدٌ مسطّح.
-        Positioned(
+        PositionedDirectional(
           top: AuthXd.headLine4.h,
-          left: AuthXd.textLeft.w,
-          right: AuthXd.boxLeft.w,
+          start: AuthXd.textLeft.w,
+          end: AuthXd.boxLeft.w,
           child: Row(
             children: <Widget>[
               Flexible(
@@ -155,10 +156,10 @@ class SelectMethodScreenV2 extends StatelessWidget {
             ],
           ),
         ),
-        Positioned(
+        PositionedDirectional(
           top: AuthXd.headLine4WithRow.h,
-          left: AuthXd.textLeft.w,
-          right: AuthXd.boxLeft.w,
+          start: AuthXd.textLeft.w,
+          end: AuthXd.boxLeft.w,
           child: _iconLine(
             text: LocaleKeys.your_privacy_is_completely_safe.tr(),
             size: 11,
@@ -179,10 +180,10 @@ class SelectMethodScreenV2 extends StatelessWidget {
           label: LocaleKeys.send_sms.tr(),
         ),
         if (error != null && error!.isNotEmpty)
-          Positioned(
+          PositionedDirectional(
             top: (AuthXd.boxTop + AuthXd.boxHeight + 10).h,
-            left: AuthXd.boxLeft.w,
-            right: AuthXd.boxLeft.w,
+            start: AuthXd.boxLeft.w,
+            end: AuthXd.boxLeft.w,
             child: XdText(
               error!,
               size: 12,
@@ -239,10 +240,10 @@ class SelectMethodScreenV2 extends StatelessWidget {
                     ),
                   ),
                 ),
-                Positioned(
+                PositionedDirectional(
                   top: Xd.gapTo(0, 36, 16).h,
-                  left: 0,
-                  right: 0,
+                  start: 0,
+                  end: 0,
                   child: XdText(
                     label,
                     size: 16,
@@ -251,15 +252,21 @@ class SelectMethodScreenV2 extends StatelessWidget {
                   ),
                 ),
                 // الأيقونةُ تركب الحافّة، وخلفَها مربّعٌ أبيضُ يقطع الشرطات.
-                PositionedDirectional(
-                  start: AuthXd.methodIconLeft.w,
+                // وموضعُها فيزيائيٌّ كبطاقتها: يساراً في كلّ لغة.
+                Positioned(
+                  left: AuthXd.methodIconLeft.w,
                   top: -AuthXd.methodIconAbove.h,
-                  child: ColoredBox(
-                    color: Colors.white,
-                    child: SvgPicture.asset(
-                      'assets/svg/$kAuthSvg/$icon.svg',
-                      width: AuthXd.methodIconSize.w,
-                      height: AuthXd.methodIconSize.w,
+                  child: _Bounce(
+                    // تقفز أثناء إرسال الرمز، على الزرّ المختار وحدَه —
+                    // `loading && selected ? 'animate-bounce-vertical'`.
+                    on: busy && selected,
+                    child: ColoredBox(
+                      color: Colors.white,
+                      child: SvgPicture.asset(
+                        'assets/svg/$kAuthSvg/$icon.svg',
+                        width: AuthXd.methodIconSize.w,
+                        height: AuthXd.methodIconSize.w,
+                      ),
                     ),
                   ),
                 ),
@@ -298,4 +305,83 @@ class SelectMethodScreenV2 extends StatelessWidget {
       ],
     );
   }
+}
+
+/// قفزةٌ رأسيّةٌ لا تنتهي — `@keyframes bounce-vertical` في
+/// `public/styles/rdb-auth.css`:
+///
+/// ```
+/// 0%,100% → 0      20% → -6      40% → 0      60% → -4      80% → 0
+/// ```
+///
+/// ثانيةٌ واحدةٌ بمنحنى `ease-in-out`، تتكرّر.
+class _Bounce extends StatefulWidget {
+  const _Bounce({required this.on, required this.child});
+
+  final bool on;
+  final Widget child;
+
+  @override
+  State<_Bounce> createState() => _BounceState();
+}
+
+class _BounceState extends State<_Bounce> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    duration: const Duration(seconds: 1),
+    vsync: this,
+  );
+
+  /// مفاتيحُ الحركة بمواضعها من الدورة.
+  late final Animation<double> _lift =
+      TweenSequence<double>(<TweenSequenceItem<double>>[
+        TweenSequenceItem<double>(
+          tween: Tween<double>(begin: 0, end: -6),
+          weight: 20,
+        ),
+        TweenSequenceItem<double>(
+          tween: Tween<double>(begin: -6, end: 0),
+          weight: 20,
+        ),
+        TweenSequenceItem<double>(
+          tween: Tween<double>(begin: 0, end: -4),
+          weight: 20,
+        ),
+        TweenSequenceItem<double>(
+          tween: Tween<double>(begin: -4, end: 0),
+          weight: 20,
+        ),
+        TweenSequenceItem<double>(tween: ConstantTween<double>(0), weight: 20),
+      ]).animate(CurvedAnimation(parent: _c, curve: Curves.easeInOut));
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.on) _c.repeat();
+  }
+
+  @override
+  void didUpdateWidget(_Bounce old) {
+    super.didUpdateWidget(old);
+    if (widget.on == old.on) return;
+    if (widget.on) {
+      _c.repeat();
+    } else {
+      _c.stop();
+      _c.value = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _lift,
+    builder: (BuildContext context, Widget? child) =>
+        Transform.translate(offset: Offset(0, _lift.value.h), child: child),
+    child: widget.child,
+  );
 }

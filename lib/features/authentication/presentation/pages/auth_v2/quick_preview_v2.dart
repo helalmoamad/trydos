@@ -18,6 +18,7 @@
 library;
 
 import 'dart:async';
+import 'dart:ui' as ui show TextDirection;
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -114,14 +115,14 @@ class _QuickPreviewV2State extends State<QuickPreviewV2> {
               children: <Widget>[
                 // الكلمةُ في منتصف الشاشة، ما لم يصعد العمود.
                 Positioned.fill(child: _wordmark()),
-                AnimatedPositioned(
+                AnimatedPositionedDirectional(
                   duration: _expanded
                       ? PreviewXd.riseToTop
                       : PreviewXd.riseToPeek,
                   curve: PreviewXd.riseEase,
                   top: _expanded ? 0 : collapsedY,
-                  left: 0,
-                  right: 0,
+                  start: 0,
+                  end: 0,
                   child: _column(),
                 ),
               ],
@@ -181,6 +182,7 @@ class _QuickPreviewV2State extends State<QuickPreviewV2> {
               FadeTransition(
                 opacity: t,
                 child: SlideTransition(
+                  // يساراً كالمسرح — اتّجاهٌ واحدٌ في كلّ لغة.
                   position: Tween<Offset>(
                     begin: const Offset(1, 0),
                     end: Offset.zero,
@@ -242,14 +244,20 @@ class _QuickPreviewV2State extends State<QuickPreviewV2> {
         child: SizedBox(
           width: width + PreviewXd.slideGap.w,
           height: height + PreviewXd.slideGap.h,
-          child: PageView.builder(
-            controller: _pages,
-            onPageChanged: (int i) => setState(() => _slide = i),
-            itemCount: kPreviewSlides.length,
-            itemBuilder: (BuildContext context, int i) => Center(
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: half),
-                child: _slideCard(kPreviewSlides[i], width, height),
+          // **الشرائحُ تمضي يساراً في كلّ لغة**: «التالي» يُخرج البطاقةَ
+          // يساراً ويُدخل ما بعدها من اليمين. و`PageView` ينقلب مع العربيّة
+          // لولا هذا، فيصير «التالي» رجوعاً.
+          child: Directionality(
+            textDirection: ui.TextDirection.ltr,
+            child: PageView.builder(
+              controller: _pages,
+              onPageChanged: (int i) => setState(() => _slide = i),
+              itemCount: kPreviewSlides.length,
+              itemBuilder: (BuildContext context, int i) => Center(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: half),
+                  child: _slideCard(kPreviewSlides[i], width, height),
+                ),
               ),
             ),
           ),
@@ -322,38 +330,42 @@ class _QuickPreviewV2State extends State<QuickPreviewV2> {
 
   /// النقاط: المعروضةُ حبّةٌ 16×8 داكنة، وسواها حلقاتٌ 8 بخطٍّ 1 `#404040`.
   Widget _dots() {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        for (int i = 0; i < kPreviewSlides.length; i += 1) ...<Widget>[
-          if (i > 0) SizedBox(width: AuthXd.previewDotGap.w),
-          GestureDetector(
-            onTap: () => _pages.animateToPage(
-              i,
-              duration: SignInXd.dotMove,
-              curve: XdTransition.ease,
-            ),
-            child: AnimatedContainer(
-              duration: SignInXd.dotMove,
-              width:
-                  (i == _slide
-                          ? AuthXd.previewDotActiveWidth
-                          : AuthXd.previewDotSize)
-                      .w,
-              height: AuthXd.previewDotSize.w,
-              decoration: BoxDecoration(
-                color: i == _slide ? XdColors.ink : Colors.transparent,
-                borderRadius: BorderRadius.circular(
-                  AuthXd.previewDotSize.r / 2,
+    // والنقاطُ تتبع الشرائح: الأولى يساراً دائماً.
+    return Directionality(
+      textDirection: ui.TextDirection.ltr,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          for (int i = 0; i < kPreviewSlides.length; i += 1) ...<Widget>[
+            if (i > 0) SizedBox(width: AuthXd.previewDotGap.w),
+            GestureDetector(
+              onTap: () => _pages.animateToPage(
+                i,
+                duration: SignInXd.dotMove,
+                curve: XdTransition.ease,
+              ),
+              child: AnimatedContainer(
+                duration: SignInXd.dotMove,
+                width:
+                    (i == _slide
+                            ? AuthXd.previewDotActiveWidth
+                            : AuthXd.previewDotSize)
+                        .w,
+                height: AuthXd.previewDotSize.w,
+                decoration: BoxDecoration(
+                  color: i == _slide ? XdColors.ink : Colors.transparent,
+                  borderRadius: BorderRadius.circular(
+                    AuthXd.previewDotSize.r / 2,
+                  ),
+                  border: i == _slide
+                      ? null
+                      : Border.all(color: XdColors.inkSoft),
                 ),
-                border: i == _slide
-                    ? null
-                    : Border.all(color: XdColors.inkSoft),
               ),
             ),
-          ),
+          ],
         ],
-      ],
+      ),
     );
   }
 

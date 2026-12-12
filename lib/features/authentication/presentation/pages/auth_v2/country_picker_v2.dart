@@ -24,6 +24,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:trydos/common/constant/design/xd_design.dart';
 import 'package:trydos/common/constant/design/xd_svg.dart';
 import 'package:trydos/common/constant/design/xd_ui.dart';
+import 'package:trydos/generated/locale_keys.g.dart';
 
 import 'demo_country_map.dart';
 import 'demo_design.dart';
@@ -44,10 +45,10 @@ class DemoCountry {
 /// وملفّا XD يرسمان لسوريا علمَ تركيا سهواً؛ وسوريا تأخذ علمَها هي، مرسوماً
 /// بالنمط نفسه (`flagSyRow`).
 const List<DemoCountry> kDemoCountries = <DemoCountry>[
-  DemoCountry(id: 'tr', flag: 'flagTr', name: 'Turkiye'),
-  DemoCountry(id: 'sy', flag: 'flagSyRow', name: 'Syria'),
-  DemoCountry(id: 'iq', flag: 'flagIq', name: 'Iraq'),
-  DemoCountry(id: 'lb', flag: 'flagLb', name: 'Lebanon'),
+  DemoCountry(id: 'tr', flag: 'flagTr', name: LocaleKeys.country_turkiye),
+  DemoCountry(id: 'sy', flag: 'flagSyRow', name: LocaleKeys.country_syria),
+  DemoCountry(id: 'iq', flag: 'flagIq', name: LocaleKeys.country_iraq),
+  DemoCountry(id: 'lb', flag: 'flagLb', name: LocaleKeys.country_lebanon),
 ];
 
 class CountryPickerV2 extends StatefulWidget {
@@ -100,6 +101,11 @@ class _CountryPickerV2State extends State<CountryPickerV2>
       if (mounted) widget.onDone(id);
     });
   }
+
+  /// طلب الجهازُ تقليلَ الحركة — `useReducedMotion` في الويب: يظهر اللونُ
+  /// دفعةً واحدةً بلا ذوبان.
+  bool _calm(BuildContext context) =>
+      MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
   void _tapMap(Offset local, double scale) {
     final Map<String, ui.Path>? paths = _map;
@@ -159,6 +165,12 @@ class _CountryPickerV2State extends State<CountryPickerV2>
                       at:
                           PickerXd.fillEase.transform(_spread.value) *
                           PickerXd.fillOvershoot,
+                      // ولونُ الخطّ يذوب في المدّة نفسِها، لا ينقلب —
+                      // `transition: stroke 0.7s` في الويب، وهي `ease`
+                      // الافتراضيّة في CSS. وتُطفأ مع «تقليل الحركة».
+                      fade: _calm(context)
+                          ? 1
+                          : Curves.ease.transform(_spread.value),
                       stroke: PickerXd.mapStroke * scale,
                     ),
                   ),
@@ -224,6 +236,7 @@ class _CountryMapPainter extends CustomPainter {
     required this.picked,
     required this.from,
     required this.at,
+    required this.fade,
     required this.stroke,
   });
 
@@ -233,6 +246,9 @@ class _CountryMapPainter extends CustomPainter {
   /// موضعُ بدء الرماديّ في صندوق الدولة، و«كم انتشر» (0 إلى 1.05).
   final Offset from;
   final double at;
+
+  /// كم ذاب لونُ الخطّ من الرماديّ إلى البنفسجيّ (0 إلى 1).
+  final double fade;
 
   final double stroke;
 
@@ -254,9 +270,13 @@ class _CountryMapPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = line
-          ..color = on ? XdColors.purple : XdColors.line,
+          ..color = on
+              ? Color.lerp(XdColors.line, XdColors.purple, fade)!
+              : XdColors.line,
       );
     }
+    // وخطُّ المختارة يُعاد فوق الجميع، فلا تحجبه خطوطُ جيرانها الرمادية —
+    // وشفافيّتُه تتدرّج كما في الويب.
     final ui.Path? top = picked == null ? null : paths[picked];
     if (top != null) {
       canvas.drawPath(
@@ -264,7 +284,7 @@ class _CountryMapPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = line
-          ..color = XdColors.purple,
+          ..color = XdColors.purple.withValues(alpha: fade),
       );
     }
     canvas.restore();
@@ -289,6 +309,7 @@ class _CountryMapPainter extends CustomPainter {
   bool shouldRepaint(_CountryMapPainter old) =>
       old.picked != picked ||
       old.at != at ||
+      old.fade != fade ||
       old.from != from ||
       old.stroke != stroke ||
       old.paths != paths;

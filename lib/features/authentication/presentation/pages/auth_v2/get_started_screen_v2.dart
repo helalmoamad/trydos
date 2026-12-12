@@ -51,6 +51,9 @@ class GetStartedScreenV2 extends StatelessWidget {
             if (onScanQr != null)
               AuthCorner(
                 icon: 'qrlogin',
+                // ماسحُ QR وحدَه على 60 — `XD.control.top`. وسائرُ الشاشات
+                // إكسُ إغلاقٍ على 10.
+                top: AuthXd.controlTop,
                 size: AuthXd.controlQrSize,
                 onTap: onScanQr!,
                 semantics: LocaleKeys.scan_qr_code.tr(),

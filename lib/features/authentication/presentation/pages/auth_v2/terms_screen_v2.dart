@@ -38,9 +38,9 @@ class TermsScreenV2 extends StatelessWidget {
 
         return AuthBoard(
           children: <Widget>[
-            Positioned(
+            PositionedDirectional(
               top: up(AuthXd.termsBody),
-              left: AuthXd.boxLeft.w,
+              start: AuthXd.boxLeft.w,
               child: SizedBox(
                 width: Xd.fill(AuthXd.boxLeft),
                 child: Text(
@@ -56,9 +56,9 @@ class TermsScreenV2 extends StatelessWidget {
                 ),
               ),
             ),
-            Positioned(
+            PositionedDirectional(
               top: up(AuthXd.termsIconTop),
-              left: AuthXd.termsIconLeft.w,
+              start: AuthXd.termsIconLeft.w,
               child: SvgPicture.asset(
                 'assets/svg/$kAuthSvg/terms.svg',
                 width: AuthXd.termsIconSize.w,

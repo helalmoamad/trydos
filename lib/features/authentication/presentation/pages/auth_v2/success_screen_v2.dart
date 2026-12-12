@@ -77,10 +77,10 @@ class _SuccessScreenV2State extends State<SuccessScreenV2> {
     return AuthBoard(
       bg: login ? SuccessScreenV2.loginBg : SuccessScreenV2.signupBg,
       children: <Widget>[
-        Positioned(
+        PositionedDirectional(
           top: AuthXd.headTitle.h,
-          left: AuthXd.textLeft.w,
-          right: AuthXd.boxLeft.w,
+          start: AuthXd.textLeft.w,
+          end: AuthXd.boxLeft.w,
           child: XdText(
             (login
                     ? LocaleKeys.welcome_excl
@@ -91,10 +91,10 @@ class _SuccessScreenV2State extends State<SuccessScreenV2> {
             overflow: TextOverflow.ellipsis,
           ),
         ),
-        Positioned(
+        PositionedDirectional(
           top: AuthXd.headLine2.h,
-          left: AuthXd.textLeft.w,
-          right: AuthXd.boxLeft.w,
+          start: AuthXd.textLeft.w,
+          end: AuthXd.boxLeft.w,
           child: XdText(
             login ? (widget.name ?? '') : LocaleKeys.last_step.tr(),
             size: 16,
@@ -103,10 +103,10 @@ class _SuccessScreenV2State extends State<SuccessScreenV2> {
           ),
         ),
         if (login)
-          Positioned(
+          PositionedDirectional(
             top: AuthXd.headLine3.h,
-            left: AuthXd.textLeft.w,
-            right: AuthXd.boxLeft.w,
+            start: AuthXd.textLeft.w,
+            end: AuthXd.boxLeft.w,
             child: XdText(
               LocaleKeys.enjoy_with_our_services.tr(),
               size: 12,
