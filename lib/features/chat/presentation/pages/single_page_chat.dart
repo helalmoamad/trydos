@@ -71,6 +71,11 @@ import '../widgets/chat_v2/pick_sheet_v2.dart';
 import 'profile_page_design.dart';
 import 'package:trydos/core/utils/last_pages_tracker.dart';
 import 'package:trydos/common/helper/dev_log.dart';
+import 'package:trydos/common/helper/media_url.dart';
+import '../widgets/chat_v2/voice_message_host.dart';
+import '../widgets/chat_v2/document_message_host.dart';
+import '../widgets/chat_v2/file_location_messages_v2.dart';
+import '../../../app/vedio_player.dart';
 
 class SinglePageChat extends StatefulWidget {
   const SinglePageChat({
@@ -1735,7 +1740,8 @@ class _SinglePageChatState extends State<SinglePageChat> {
                 ? LocaleKeys.photo.tr()
                 : LocaleKeys.voice.tr()),
         imageUrl:
-            message.mediaMessageContent?.first.filePath ?? message.file?.path,
+            message.mediaMessageContent?.first.filePath.asMediaUrl ??
+            message.file?.path,
         time: message.createdAt,
       ),
     );
@@ -1963,6 +1969,167 @@ class _SinglePageChatState extends State<SinglePageChat> {
               ],
             ),
           );
+        case 'ImageMessage':
+          return buildPhotoMessageV2(
+            listIndex: listIndex,
+            message: message,
+            isMine: isSentMessage,
+            status: messageStatus,
+          );
+        case 'ShareProduct':
+          // بطاقة المنتج تُلفّ بالصفّ الجديد كبقيّة الرسائل.
+          //
+          // **لا نظير لها في الويب**: `messages.tsx` فيه الصورة والفيديو
+          // والملفّ والموقع والصوت والمكالمة والملاحظة — ولا منتج. فالبطاقة
+          // تبقى كما هي شكلاً، ويأتيها من الصفّ ما يأتي غيرَها: السحب للردّ
+          // بعلامته، والضغط المطوّل بقائمته، وسطرُ الأعلام، وحبّة التفاعل.
+          //
+          // وبلا هذا اللفّ كانت تتبع اتجاه اللغة فتنزاح يميناً ويساراً —
+          // وجهةُ الرسالة مطلقةٌ لا لغويّة — ولم تكن تستجيب للسحب أصلاً.
+          return MessageRowV2(
+            isMine: isSentMessage,
+            onReply: () => replayMessage(message, _prefsRepository.myChatId),
+            onHold: () => openMessageMenu(listIndex, message),
+            isLifted: isLifted(listIndex),
+            flash: flashOf(listIndex),
+            menuBuilder: isLifted(listIndex)
+                ? (hole, w) => buildMenuFor(message, isSentMessage, hole, w)
+                : null,
+            onCloseMenu: () => rebuildMessage.value = -1,
+            flags: buildMessageFlags(message),
+            reaction: buildReactionChip(message, isSentMessage),
+            child: buildSharedProductCard(
+              message: message,
+              isSentMessage: isSentMessage,
+              messageStatus: messageStatus,
+              senderName: senderName,
+              receiverName: receiverName,
+              senderPhoto: senderPhoto,
+              receiverPhoto: receiverPhoto,
+              insideRowV2: true,
+            ),
+          );
+        case 'VideoMessage':
+          return MessageRowV2(
+            isMine: isSentMessage,
+            onReply: () => replayMessage(message, _prefsRepository.myChatId),
+            onHold: () => openMessageMenu(listIndex, message),
+            menuCanEdit:
+                isSentMessage && message.messageType?.name == 'TextMessage',
+            isLifted: isLifted(listIndex),
+            flash: flashOf(listIndex),
+            menuBuilder: isLifted(listIndex)
+                ? (hole, w) => buildMenuFor(message, isSentMessage, hole, w)
+                : null,
+            onCloseMenu: () => rebuildMessage.value = -1,
+            flags: buildMessageFlags(message),
+            reaction: buildReactionChip(message, isSentMessage),
+            child: VideoMessageV2(
+              // الإطار والحبّات من التصميم، وقرص التشغيل من المشغّل نفسه:
+              // تحته تنزيلٌ وتقدّمٌ وإلغاء، وهو منطقٌ يخصّه وحده. ولذلك
+              // يُمرَّر `isPlaying: true` — فتُسلَّم البطاقة قرصها له.
+              isPlaying: true,
+              onTogglePlay: () {},
+              preview: MYVideoPlayer(
+                key: ValueKey(message.id),
+                chatId: message.channelId!,
+                videoUrl: message.mediaMessageContent.isNullOrEmpty
+                    ? null
+                    : message.mediaMessageContent![0].filePath,
+                videoFile: message.file,
+                playGlyph: isSentMessage ? 'playMagenta' : 'playPurple',
+              ),
+              durationText: MessageAdapterV2.clockOf(message.durationInSeconds),
+              time: MessageAdapterV2.timeOf(message.createdAt),
+              isMine: isSentMessage,
+              status: MessageAdapterV2.statusOf(
+                isMine: isSentMessage,
+                status: messageStatus,
+              ),
+            ),
+          );
+        case 'VoiceMessage':
+          return MessageRowV2(
+            isMine: isSentMessage,
+            isWide: true,
+            onReply: () => replayMessage(message, _prefsRepository.myChatId),
+            onHold: () => openMessageMenu(listIndex, message),
+            menuCanEdit:
+                isSentMessage && message.messageType?.name == 'TextMessage',
+            isLifted: isLifted(listIndex),
+            flash: flashOf(listIndex),
+            menuBuilder: isLifted(listIndex)
+                ? (hole, w) => buildMenuFor(message, isSentMessage, hole, w)
+                : null,
+            onCloseMenu: () => rebuildMessage.value = -1,
+            flags: buildMessageFlags(message),
+            reaction: buildReactionChip(message, isSentMessage),
+            child: VoiceMessageHost(
+              isMine: isSentMessage,
+              time: MessageAdapterV2.timeOf(message.createdAt),
+              label: LocaleKeys.voice.tr(),
+              file: message.file,
+              fileUrl: message.mediaMessageContent.isNullOrEmpty
+                  ? null
+                  : message.mediaMessageContent![0].filePath,
+              status: MessageAdapterV2.statusOf(
+                isMine: isSentMessage,
+                status: messageStatus,
+              ),
+              totalSeconds: message.durationInSeconds ?? 0,
+            ),
+          );
+        case 'FileMessage':
+          String fileName =
+              message.file?.path.split('/').last ??
+              (message.mediaMessageContent.isNullOrEmpty
+                  ? ""
+                  : message.mediaMessageContent![0].filePath!.split('/').last);
+          return MessageRowV2(
+            isMine: isSentMessage,
+            onReply: () => replayMessage(message, _prefsRepository.myChatId),
+            onHold: () => openMessageMenu(listIndex, message),
+            menuCanEdit:
+                isSentMessage && message.messageType?.name == 'TextMessage',
+            isLifted: isLifted(listIndex),
+            flash: flashOf(listIndex),
+            menuBuilder: isLifted(listIndex)
+                ? (hole, w) => buildMenuFor(message, isSentMessage, hole, w)
+                : null,
+            onCloseMenu: () => rebuildMessage.value = -1,
+            flags: buildMessageFlags(message),
+            reaction: buildReactionChip(message, isSentMessage),
+            child: DocumentMessageHost(
+              name: fileName,
+              isMine: isSentMessage,
+              time: MessageAdapterV2.timeOf(message.createdAt),
+              channelId: message.channelId!,
+              file: message.file,
+              fileUrl: message.mediaMessageContent.isNullOrEmpty
+                  ? null
+                  : message.mediaMessageContent![0].filePath,
+              status: MessageAdapterV2.statusOf(
+                isMine: isSentMessage,
+                status: messageStatus,
+              ),
+            ),
+          );
+        case 'VideoCall':
+          return buildCallCardV2(
+            listIndex: listIndex,
+            message: message,
+            isMine: isSentMessage,
+            status: messageStatus,
+            title: LocaleKeys.video_call_at.tr(),
+          );
+        case 'VoiceCall':
+          return buildCallCardV2(
+            listIndex: listIndex,
+            message: message,
+            isMine: isSentMessage,
+            status: messageStatus,
+            title: LocaleKeys.voice_call_at.tr(),
+          );
       }
     }
   }
@@ -2086,7 +2253,7 @@ class _SinglePageChatState extends State<SinglePageChat> {
   }) {
     final String? url = message.mediaMessageContent.isNullOrEmpty
         ? null
-        : message.mediaMessageContent![0].filePath;
+        : message.mediaMessageContent![0].filePath.asMediaUrl;
 
     final Widget image;
     if (message.file != null) {
