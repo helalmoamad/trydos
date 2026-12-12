@@ -38,6 +38,7 @@ import 'package:trydos/service/firebase_analytics_service/firebase_analytics_ser
 import '../../../../../core/domin/repositories/prefs_repository.dart';
 import '../../../../../core/error/error_manager.dart';
 import 'package:trydos/common/helper/dev_log.dart';
+import 'package:trydos/common/constant/design/image_fetch_size.dart';
 
 const throttleDuration = Duration(minutes: 2);
 
@@ -1620,9 +1621,9 @@ class BoutiqueBloc extends Bloc<BoutiqueEvent, BoutiqueState> {
             if ((product.syncColorImages![0].images?.length ?? 0) > 0) {
               url = addSuitableWidthAndHeightToImage(
                 imageUrl: product.syncColorImages![0].images![0].filePath ?? "",
-                width: 200.w,
-                // the width of the image in the ui
-                height: 290.h,
+                // قياسُ قائمة المنتجات — [ImageFetch.listingCardH].
+                width: ImageFetch.listingCardW.w,
+                height: ImageFetch.listingCardH.h,
 
                 // the height of the image in the ui
               );
@@ -1635,9 +1636,8 @@ class BoutiqueBloc extends Bloc<BoutiqueEvent, BoutiqueState> {
           if ((product.images?.length ?? 0) > 0) {
             url = addSuitableWidthAndHeightToImage(
               imageUrl: product.images![0].filePath ?? "",
-              width: 200.w,
-              // the width of the image in the ui
-              height: 290.h,
+              width: ImageFetch.listingCardW.w,
+              height: ImageFetch.listingCardH.h,
               // the height of the image in the ui
             );
             /*url2 = addSuitableWidthAndHeightToImage(
@@ -1659,22 +1659,31 @@ class BoutiqueBloc extends Bloc<BoutiqueEvent, BoutiqueState> {
         r.data?.categories?.forEach((category) {
           url = addSuitableWidthAndHeightToImage(
             imageUrl: category.flatPhotoPath?.filePath ?? "",
-            width: 70.w,
-            height: 70.h,
+            width: ImageFetch.categoryIcon.w,
+            height: ImageFetch.categoryIcon.h,
           );
           prefetchImages(url, "categoryListingImages", 2);
           category.subCategories?.forEach((sub) {
             url = addSuitableWidthAndHeightToImage(
               imageUrl: sub.flatPhotoPath?.filePath ?? "",
-              width: 50.w,
-              height: 50.h,
+              width: ImageFetch.subCategoryIcon.w,
+              height: ImageFetch.subCategoryIcon.h,
             );
             prefetchImages(url, "categoryListingImages", 2);
           });
         });
         r.data?.brands?.forEach((brand) {
+          // كان الرابطُ الخامُّ يُسخَّن بلا قياس، والبطاقةُ تطلبه بقياسها —
+          // فملفّان. و`toString()` على قيمةٍ لاغيةٍ تُنتج النصَّ `"null"`،
+          // فيُطلب من الشبكة ملفٌّ اسمُه كذلك.
+          final String? icon = brand.icon?.filePath;
+          if (icon == null || icon.isEmpty) return;
           prefetchImages(
-            brand.icon!.filePath.toString(),
+            addSuitableWidthAndHeightToImage(
+              imageUrl: icon,
+              width: ImageFetch.brandIconW.w,
+              height: ImageFetch.brandIconH.h,
+            ),
             "brandListingImages",
             2,
           );
@@ -2129,9 +2138,8 @@ class BoutiqueBloc extends Bloc<BoutiqueEvent, BoutiqueState> {
               url = addSuitableWidthAndHeightToImage(
                 imageUrl: product.syncColorImages![0].images![0].filePath ?? "",
 
-                width: 320.w,
-                // the width of the image in the ui
-                height: 464.h,
+                width: ImageFetch.detailsImageW.w,
+                height: ImageFetch.detailsImageH.h,
               );
 
               prefetchImages(url, "productDetailsImages", 1);
@@ -2143,9 +2151,8 @@ class BoutiqueBloc extends Bloc<BoutiqueEvent, BoutiqueState> {
               url = addSuitableWidthAndHeightToImage(
                 imageUrl: product.images![0].filePath ?? "",
 
-                width: 320.w,
-                // the width of the image in the ui
-                height: 464.h,
+                width: ImageFetch.detailsImageW.w,
+                height: ImageFetch.detailsImageH.h,
               );
 
               prefetchImages(url, "productDetailsImages", 1);
@@ -2894,9 +2901,8 @@ class BoutiqueBloc extends Bloc<BoutiqueEvent, BoutiqueState> {
               url = addSuitableWidthAndHeightToImage(
                 imageUrl: product.syncColorImages![0].images![0].filePath ?? "",
 
-                width: 320.w,
-                // the width of the image in the ui
-                height: 464.h,
+                width: ImageFetch.detailsImageW.w,
+                height: ImageFetch.detailsImageH.h,
               );
 
               prefetchImages(url, "productDetailsImages", 1);
@@ -2908,9 +2914,8 @@ class BoutiqueBloc extends Bloc<BoutiqueEvent, BoutiqueState> {
               url = addSuitableWidthAndHeightToImage(
                 imageUrl: product.images![0].filePath ?? "",
 
-                width: 320.w,
-                // the width of the image in the ui
-                height: 464.h,
+                width: ImageFetch.detailsImageW.w,
+                height: ImageFetch.detailsImageH.h,
               );
 
               prefetchImages(url, "productDetailsImages", 1);

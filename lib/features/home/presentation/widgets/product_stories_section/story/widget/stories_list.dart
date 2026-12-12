@@ -23,6 +23,7 @@ import 'package:trydos/features/home/presentation/manager/homeBloc/home_state.da
 import 'package:trydos/features/home/presentation/widgets/product_stories_section/helper_functions/check_showing_stories.dart';
 import 'package:trydos/features/home/presentation/widgets/product_stories_section/story/pages/story_collection_page_view.dart';
 import 'package:trydos/features/home/presentation/widgets/product_stories_section/story/widget/story_item_widget.dart';
+import 'package:trydos/common/helper/media_url.dart';
 
 class StoriesList extends StatefulWidget {
   const StoriesList({super.key});
@@ -352,14 +353,17 @@ class _StoriesListState extends State<StoriesList> {
 
                               String? imageOfVideoUrl;
                               if (initialStory.isPhoto != 1) {
-                                int index = initialStory.fullVideoPath!
-                                    .lastIndexOf('.');
-                                imageOfVideoUrl =
-                                    initialStory.fullVideoPath!.substring(
-                                      0,
-                                      index,
-                                    ) +
-                                    '.png';
+                                // لقطةُ الفيديو: الامتدادُ يُبدَل بـ`.png`.
+                                // والقطعُ والدليلُ على **السلسلة نفسِها**،
+                                // ولا قطعَ بلا نقطةٍ فيها — فـ`substring`
+                                // على دليلٍ سالبٍ يرفع استثناءً.
+                                final String videoUrl = initialStory
+                                    .fullVideoPath
+                                    .asMediaUrlOrEmpty;
+                                final int dot = videoUrl.lastIndexOf('.');
+                                imageOfVideoUrl = dot > 0
+                                    ? '${videoUrl.substring(0, dot)}.png'
+                                    : null;
                               }
                               return AnimatedPadding(
                                 duration: const Duration(milliseconds: 200),
@@ -501,7 +505,7 @@ class _StoriesListState extends State<StoriesList> {
                                           resizeUserImage:
                                               index == focused.value2,
                                           firstPhotoNotShowed:
-                                              initialStory.photoPath,
+                                              initialStory.photoPath.asMediaUrl,
                                         )
                                       : StoryItemWidget(
                                           index: index,

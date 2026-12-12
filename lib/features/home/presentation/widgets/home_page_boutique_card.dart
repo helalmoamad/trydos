@@ -23,6 +23,7 @@ import 'package:trydos/features/home/presentation/manager/homeBloc/home_event.da
 import 'package:trydos/features/home/presentation/pages/product_details_page_new.dart';
 import 'package:trydos/features/home/presentation/pages/product_listing_page.dart';
 import 'package:trydos/service/language_service.dart';
+import 'package:trydos/common/constant/design/image_fetch_size.dart';
 
 class HomePageBoutiqueCard extends StatelessWidget {
   const HomePageBoutiqueCard({
@@ -144,7 +145,7 @@ class HomePageBoutiqueCard extends StatelessWidget {
                             imageUrl: banners[bannerIdx].filePath ?? '',
                             imageFit: BoxFit.fitWidth,
                             width: 1.sw,
-                            height: 400.h,
+                            height: ImageFetch.boutiqueBannerH.h,
                             radius: 0,
                             fromBoutique: true,
                             imageSource: 'home_page_boutique_card',

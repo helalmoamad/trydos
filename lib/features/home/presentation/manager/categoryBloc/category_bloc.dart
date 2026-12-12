@@ -39,6 +39,7 @@ import '../../../../../core/error/error_manager.dart';
 import '../../../../chat/presentation/manager/chat_bloc.dart';
 import '../../../../chat/presentation/manager/chat_event.dart';
 import 'package:trydos/common/helper/dev_log.dart';
+import 'package:trydos/common/constant/design/image_fetch_size.dart';
 
 const throttleDuration = Duration(minutes: 2);
 
@@ -268,7 +269,7 @@ class CategoryBloc extends Bloc<CategoryEvent, CategoryState> {
 
             width: 1.sw,
             // the width of the image in the ui
-            height: 400.h,
+            height: ImageFetch.boutiqueBannerH.h,
           );
 
           prefetchImages(url, "home_page_boutique_card", 0);

@@ -26,6 +26,7 @@ import '../../../../common/test_utils/widgets_keys.dart';
 import '../../../../core/domin/repositories/prefs_repository.dart';
 import '../../data/models/get_stories_model.dart';
 import '../bloc/story_state.dart';
+import 'package:trydos/common/helper/media_url.dart';
 
 class StoriesList extends StatefulWidget {
   const StoriesList({super.key});
@@ -393,9 +394,15 @@ class _StoriesListState extends State<StoriesList> {
                                         "res.cloudinary.com",
                                       ) ??
                                       true)) {*/
-                                  imageOfVideoUrl =
-                                      initialStory.fullVideoPath! +
-                                      "?target=snapshot";
+                                  // ولا يُركَّب استعلامٌ على فراغ: `?target=…`
+                                  // وحدَه رابطٌ لا معنى له، فتُطلب الشبكةُ
+                                  // بلا شيء.
+                                  final String videoUrl = initialStory
+                                      .fullVideoPath
+                                      .asMediaUrlOrEmpty;
+                                  imageOfVideoUrl = videoUrl.isEmpty
+                                      ? null
+                                      : '$videoUrl?target=snapshot';
                                   /* } else {
                                     int index = initialStory.fullVideoPath!
                                         .lastIndexOf('.');
@@ -550,8 +557,9 @@ class _StoriesListState extends State<StoriesList> {
                                             resize: index == focused.value1,
                                             resizeUserImage:
                                                 index == focused.value2,
-                                            firstPhotoNotShowed:
-                                                initialStory.photoPath,
+                                            firstPhotoNotShowed: initialStory
+                                                .photoPath
+                                                .asMediaUrl,
                                           )
                                         : StoryItemWidget(
                                             index: index,

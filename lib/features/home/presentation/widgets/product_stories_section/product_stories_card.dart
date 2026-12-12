@@ -22,6 +22,7 @@ import 'package:trydos/core/domin/repositories/prefs_repository.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:trydos/common/helper/dev_log.dart';
+import 'package:trydos/common/helper/media_url.dart';
 
 class ProductStoriesCard extends StatelessWidget {
   const ProductStoriesCard({super.key});
@@ -119,7 +120,8 @@ class ProductStoriesCard extends StatelessWidget {
                                               child: InteractiveViewer(
                                                 child: Center(
                                                   child: Image.network(
-                                                    story.photoPath!,
+                                                    story.photoPath
+                                                        .asMediaUrlOrEmpty,
                                                     fit: BoxFit.contain,
                                                   ),
                                                 ),
@@ -131,7 +133,8 @@ class ProductStoriesCard extends StatelessWidget {
                                       child: ClipRRect(
                                         borderRadius: BorderRadius.circular(12),
                                         child: Image.network(
-                                          story.photoPath!,
+                                          story.photoPath
+                                              .asMediaUrlOrEmpty,
                                           width: 120,
                                           height: 194,
                                           fit: BoxFit.cover,
@@ -154,7 +157,7 @@ class ProductStoriesCard extends StatelessWidget {
                                                 Center(
                                                   child: ProductStoryVideoItem(
                                                     videoUrl:
-                                                        story.fullVideoPath ??
+                                                        story.fullVideoPath.asMediaUrl ??
                                                             "",
                                                   ),
                                                 ),
@@ -176,7 +179,7 @@ class ProductStoriesCard extends StatelessWidget {
                                         );
                                       },
                                       child: ProductStoryVideoItem(
-                                        videoUrl: story.fullVideoPath ?? "",
+                                        videoUrl: story.fullVideoPath.asMediaUrlOrEmpty,
                                       ),
                                     );
                                   } else {

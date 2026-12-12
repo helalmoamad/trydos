@@ -44,6 +44,7 @@ import 'package:flutter/material.dart' as positioned;
 import '../widget/animated_builder.dart';
 import 'dart:ui';
 import 'package:trydos/common/helper/dev_log.dart';
+import 'package:trydos/common/helper/media_url.dart';
 
 // ignore: must_be_immutable
 class StoryCollection extends StatefulWidget {
@@ -398,7 +399,8 @@ class _StoryCollectionState extends ThemeState<StoryCollection> {
                                   .stories![state
                                       .currentStoryInEachCollection[widget
                                       .collectionIndex]!]
-                                  .photoPath!,
+                                  .photoPath
+                                  .asMediaUrlOrEmpty,
                               callWhenDisplayImage: () {
                                 /* if (!(story.isSeen ?? false)) {
                                   GetIt.I<HomeBloc>().add(IncreaseViewersEvent(
@@ -486,7 +488,8 @@ class _StoryCollectionState extends ThemeState<StoryCollection> {
                                 .stories![state
                                     .currentStoryInEachCollection[widget
                                     .collectionIndex]!]
-                                .fullVideoPath!,
+                                .fullVideoPath
+                                .asMediaUrlOrEmpty,
                           ),
                         );
                         init = _videoController!.initialize().then(

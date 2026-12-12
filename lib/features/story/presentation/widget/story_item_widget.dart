@@ -304,7 +304,9 @@ class _StoryItemWidgetState extends ThemeState<StoryItemWidget> {
                                 ],
                               );
                             },
-                            imageUrl: widget.firstPhotoNotShowed!,
+                            // الوسيطةُ لاغيةٌ بتعريفها، وفكُّها قاسراً يُسقط
+                            // الشاشة. وموضعُ صورةٍ غائبةٍ أهونُ من استثناء.
+                            imageUrl: widget.firstPhotoNotShowed ?? '',
                           ),
                         ],
                       ),
