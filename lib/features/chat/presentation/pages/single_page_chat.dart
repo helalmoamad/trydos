@@ -86,6 +86,7 @@ import '../widgets/chat_v2/file_location_messages_v2.dart';
 import '../../../app/vedio_player.dart';
 import 'package:trydos/core/utils/last_pages_tracker.dart';
 import 'package:trydos/common/helper/dev_log.dart';
+import 'package:trydos/common/helper/media_url.dart';
 
 class SinglePageChat extends StatefulWidget {
   const SinglePageChat({
@@ -2783,7 +2784,8 @@ class _SinglePageChatState extends State<SinglePageChat> {
                 ? LocaleKeys.photo.tr()
                 : LocaleKeys.voice.tr()),
         imageUrl:
-            message.mediaMessageContent?.first.filePath ?? message.file?.path,
+            message.mediaMessageContent?.first.filePath.asMediaUrl ??
+            message.file?.path,
         time: message.createdAt,
       ),
     );
@@ -3596,7 +3598,7 @@ class _SinglePageChatState extends State<SinglePageChat> {
   }) {
     final String? url = message.mediaMessageContent.isNullOrEmpty
         ? null
-        : message.mediaMessageContent![0].filePath;
+        : message.mediaMessageContent![0].filePath.asMediaUrl;
 
     final Widget image;
     if (message.file != null) {
