@@ -55,6 +55,7 @@ import '../widget/animated_builder.dart';
 import '../widget/delete_story_confirm_dialog.dart';
 import 'dart:ui';
 import 'package:trydos/common/helper/dev_log.dart';
+import 'package:trydos/common/helper/media_url.dart';
 
 // ignore: must_be_immutable
 class StoryCollection extends StatefulWidget {
@@ -474,7 +475,8 @@ class _StoryCollectionState extends ThemeState<StoryCollection> {
                                   .stories![state
                                       .currentStoryInEachCollection[widget
                                       .collectionIndex]!]
-                                  .photoPath!,
+                                  .photoPath
+                                  .asMediaUrlOrEmpty,
                               callWhenDisplayImage: () {
                                 Story story =
                                     state
@@ -602,7 +604,8 @@ class _StoryCollectionState extends ThemeState<StoryCollection> {
                                   .stories![state
                                       .currentStoryInEachCollection[widget
                                       .collectionIndex]!]
-                                  .fullVideoPath!,
+                                  .fullVideoPath
+                                  .asMediaUrlOrEmpty,
                             ),
                           );
                         } else {*/
@@ -612,7 +615,8 @@ class _StoryCollectionState extends ThemeState<StoryCollection> {
                                 .stories![state
                                     .currentStoryInEachCollection[widget
                                     .collectionIndex]!]
-                                .fullVideoPath ??
+                                .fullVideoPath
+                                .asMediaUrl ??
                             '';
 
                         Uri videoUri = Uri.parse(rawVideoUrl);

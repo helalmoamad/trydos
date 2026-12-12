@@ -17,6 +17,7 @@ import 'package:trydos/generated/locale_keys.g.dart';
 import '../bloc/dashBoard_bloc.dart';
 import 'empty_state_widget.dart';
 import 'package:trydos/common/helper/dev_log.dart';
+import 'package:trydos/common/helper/media_url.dart';
 
 // ---------------------------------------------------------------------------
 // Design tokens (picked to match the mockups)
@@ -260,7 +261,8 @@ class SellerStoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final imageUrl = story.mediaUrl ?? '';
+    // `mediaUrl` يختار الحقلَ المناسب خامّاً، والتركيبُ هنا: فهو موضعُ العرض.
+    final imageUrl = story.mediaUrl.asMediaUrlOrEmpty;
     final isVideo = story.isVideoStory;
 
     devLog('imageUrl @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@ $imageUrl');
@@ -288,9 +290,11 @@ class SellerStoryCard extends StatelessWidget {
                   showDialog(
                     context: context,
                     barrierColor: Colors.black87,
+                    // وهو `fullVideoPath` نفسُه لستوريٍّ فيديو — و`imageUrl`
+                    // مركَّبٌ ومضمونٌ غيرَ فارغٍ بالشرط أعلاه.
                     builder: (_) => StoryVideoPopup(
-                      videoUrl: story.fullVideoPath!,
-                      thumbnailUrl: story.fullVideoPath! + '?target=snapshot',
+                      videoUrl: imageUrl,
+                      thumbnailUrl: '$imageUrl?target=snapshot',
                     ),
                   );
                 } else if (imageUrl.isNotEmpty) {

@@ -113,6 +113,7 @@ import '../../../domain/use_cases/get_fqa_comments_usecase.dart';
 import '../../../domain/use_cases/get_buyer_comments_usecase.dart';
 import 'home_state.dart';
 import 'package:trydos/common/helper/dev_log.dart';
+import 'package:trydos/common/helper/media_url.dart';
 
 const throttleDuration = Duration(minutes: 2);
 
@@ -717,7 +718,7 @@ class HomeBloc extends HydratedBloc<HomeEvent, HomeState> {
       //todo bring the real width and height for selected photo
       final response = await getWidthAndHeightUseCase(
         widthAndHeightParams(
-          url: currentStoryInSelectedCollection.photoPath!,
+          url: currentStoryInSelectedCollection.photoPath.asMediaUrlOrEmpty,
           collectionId: state.storiesCollections[event.collectionIndex].id!,
         ),
       );

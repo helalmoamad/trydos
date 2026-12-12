@@ -9,7 +9,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:equatable/equatable.dart';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:injectable/injectable.dart';
@@ -28,6 +27,7 @@ import 'package:trydos/features/story/presentation/bloc/story_state.dart';
 import 'package:trydos/generated/locale_keys.g.dart';
 import '../../data/models/get_stories_model.dart';
 import '../../domain/useCases/add_story_to_our_server_usecase.dart';
+import 'package:trydos/common/helper/media_url.dart';
 
 part 'story_event.dart';
 
@@ -291,7 +291,7 @@ class StoryBloc extends HydratedBloc<StoryEvent, StoryState> {
       //todo bring the real width and height for selected photo
       final response = await getWidthAndHeightUseCase(
         widthAndHeightParams(
-          url: currentStoryInSelectedCollection.photoPath!,
+          url: currentStoryInSelectedCollection.photoPath.asMediaUrlOrEmpty,
           collectionId: state.storiesCollections[event.collectionIndex].id!,
         ),
       );
@@ -457,7 +457,9 @@ class StoryBloc extends HydratedBloc<StoryEvent, StoryState> {
   ) async {
     final response = await addStoryToOurServerUseCase.call(
       (AddStoryToOurServerParams(
-        filePath: "${dotenv.env['MEDIA_SERVER_URL']}${event.path}",
+        // القاعدةُ المجرّدة لا قيمةُ `.env` نفسُها: تلك تنتهي بشرطةٍ
+        // و`event.path` يبدأ بشرطة، فكان الرابطُ المحفوظ يحمل `//`.
+        filePath: "${MediaUrl.base}${event.path}",
 
         isVideo: event.isVideo,
         link: state.storyLink,
@@ -529,12 +531,8 @@ class StoryBloc extends HydratedBloc<StoryEvent, StoryState> {
           oneLink: state.storyLink,
           isVideo: isVideoFile ? 1 : 0,
           isPhoto: !isVideoFile ? 1 : 0,
-          photoPath: !isVideoFile
-              ? "${dotenv.env['MEDIA_SERVER_URL']}${event.path}"
-              : null,
-          fullVideoPath: isVideoFile
-              ? "${dotenv.env['MEDIA_SERVER_URL']}${event.path}"
-              : null,
+          photoPath: !isVideoFile ? "${MediaUrl.base}${event.path}" : null,
+          fullVideoPath: isVideoFile ? "${MediaUrl.base}${event.path}" : null,
         );
         r.fold(
           (id) {

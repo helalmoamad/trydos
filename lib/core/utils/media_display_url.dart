@@ -16,6 +16,15 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 ///
 /// [legacyFolder] هو المجلّد الذي كانت الواجهة تضيفه قبل الترحيل. يُحذف هذا
 /// المعامل — ومعه فرع التوافق — متى رُحّلت البيانات القديمة في الخلفية.
+///
+/// ## وليست هذه لوسائط الستوري والدردشة
+///
+/// لتلك `MediaUrl.display` في `lib/common/helper/media_url.dart`. وقيمُها
+/// مساراتٌ تحمل **نوعَها** في أوّلها (`/image/upload/…` و`/video/upload/…`
+/// و`/chat/file/…`)، فتُركَّب على قاعدةٍ مجرّدة.
+///
+/// وقاعدةُ هذه الدالّة (`Media_S3_Server`) تنتهي بـ`/image/upload` — فمسارُ
+/// ستوري عليها يُخرج المقطعَ مرّتين ولا يُحمَّل شيء.
 String mediaDisplayUrl(
   String value, {
   required String legacyFolder,

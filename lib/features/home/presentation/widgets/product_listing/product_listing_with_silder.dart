@@ -29,6 +29,7 @@ import 'package:trydos/features/home/data/models/get_product_listing_without_fil
 import 'package:video_player/video_player.dart';
 import '../../../../../service/language_service.dart';
 import '../../../../app/my_text_widget.dart';
+import 'package:trydos/common/constant/design/image_fetch_size.dart';
 
 /// 🚀 نسخة مبسطة جداً من ProductListing3DSlider - أداء فائق ⚡
 class ProductListingWithSlider extends StatefulWidget {
@@ -338,9 +339,11 @@ class _ProductListingWithSliderState extends State<ProductListingWithSlider> {
                             borderColor: isRedeem
                                 ? const Color(0xffFF6200)
                                 : null,
-                            width: 200.w,
+                            // قياسُ قائمة المنتجات — المصدرُ الواحدُ الذي
+                            // يقرأ منه التسخينُ أيضاً: [ImageFetch].
+                            width: ImageFetch.listingCardW.w,
                             imageUrl: imageUrl!,
-                            height: 290.h,
+                            height: ImageFetch.listingCardH.h,
                             circleShape: false,
                             innerShadowYOffset: 3,
                           ),
@@ -428,9 +431,9 @@ class _ProductListingWithSliderState extends State<ProductListingWithSlider> {
                   borderColor: isRedeem ? const Color(0xffFF6200) : null,
                   orginalHeight: 200.h,
                   orginalWidth: 200.w,
-                  width: 200.w,
+                  width: ImageFetch.listingCardW.w,
                   imageUrl: imageUrl,
-                  height: 290.h,
+                  height: ImageFetch.listingCardH.h,
                   circleShape: false,
                   innerShadowYOffset: 3.h,
                 ),

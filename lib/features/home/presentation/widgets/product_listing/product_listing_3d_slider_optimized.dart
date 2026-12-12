@@ -26,6 +26,7 @@ import 'package:trydos/main.dart';
 import 'package:video_player/video_player.dart';
 import '../../../../../service/language_service.dart';
 import '../../../../app/my_text_widget.dart';
+import 'package:trydos/common/constant/design/image_fetch_size.dart';
 
 /// 🚀 نسخة مبسطة جداً من ProductListing3DSlider - أداء فائق ⚡
 class ProductListing3DSliderOptimized extends StatefulWidget {
@@ -319,9 +320,11 @@ class _ProductListing3DSliderOptimizedState
               ? _buildVideoBox(isRedeem, imageUrl ?? "")
               : (imageUrl != null
                     ? ProductListingImageWidget(
-                        width: 200.w,
+                        // قياسُ الرئيسة — وهو غيرُ قياس قائمة المنتجات،
+                        // انظر [ImageFetch.homeCardH].
+                        width: ImageFetch.homeCardW.w,
                         imageUrl: imageUrl ?? "",
-                        height: 250.h,
+                        height: ImageFetch.homeCardH.h,
                         circleShape: false,
                         innerShadowYOffset: 3,
                       )

@@ -59,10 +59,17 @@ class PreCachingImageBloc
     Emitter<PreCachingImageState> emit,
   ) async {
     // 1. الفلترة السريعة للروابط
-    if (!event.imageUrl.contains("cloudinary") &&
-        !event.imageUrl.contains("media_server")) {
-      return;
-    }
+    //
+    // **تُفحص صلاحيةُ الرابط لا اسمُ مضيفه.** وكان الشرطُ يشترط أن يحوي
+    // الرابطُ `cloudinary` أو `media_server`؛ وهما اسما خادمَين قديمَين.
+    // فلمّا انتقلت الوسائطُ إلى `new-mediav3.ramaaz.dev` لم يَعُد يصدق على
+    // شيء، فصار التحميلُ المسبق كلُّه يخرج من هنا ولا يُسخِّن ملفاً واحداً —
+    // وكلُّ صورةٍ تُطلب باردةً لحظةَ عرضها.
+    //
+    // ومضيفٌ يُكتب اسمُه في الكود يُعيد العطبَ مع أوّل انتقالٍ تالٍ. والشرطُ
+    // الذي لا يشيخ هو شرطُ المُنزِّل نفسِه: رابطٌ مطلقٌ على http(s). وما
+    // سواه — مسارٌ أو اسمُ ملفٍّ أو فراغٌ أو النصُّ `"null"` — لا يُنزَّل.
+    if (!_isDownloadable(event.imageUrl)) return;
 
     try {
       // 2. الفحص من التخزين المحلي
@@ -76,6 +83,19 @@ class PreCachingImageBloc
     } catch (e) {
       debugPrint("Error checking image cache: $e");
     }
+  }
+
+  /// رابطٌ يصلح للتنزيل: مطلقٌ على http أو https وله مضيف.
+  ///
+  /// ولا يُقيَّد بمضيفٍ بعينه: التسخينُ لا يُغيّر شيئاً ولا يُعرض، وأسوأُ ما
+  /// يقع لرابطٍ لا يُنزَّل أن يفشل طلبُه فيُلتقط الخطأ ويُسجَّل.
+  static bool _isDownloadable(String url) {
+    final String raw = url.trim();
+    if (raw.isEmpty || raw == 'null' || raw == 'undefined') return false;
+    final Uri? parsed = Uri.tryParse(raw);
+    return parsed != null &&
+        parsed.hasAuthority &&
+        (parsed.scheme == 'http' || parsed.scheme == 'https');
   }
 
   Future<void> _warmDiskCache(String url, int priority) async {

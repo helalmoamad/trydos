@@ -233,8 +233,18 @@ class MyCachedNetworkImage extends StatelessWidget {
       // GestureDetector بدل IconButton: الأخير يفرض حدّاً أدنى 48×48 لمساحة
       // اللمس فيتجاوز صندوق الصور الصغيرة
       child: Center(
+        // **لا أيقونةَ حيث لا إعادةَ**: `onRetry` يأتي `null` من الفرع الذي
+        // يسبق الشبكة — رابطٌ فارغ. وذاك ليس فشلاً بل **قيمةً لم تصل**:
+        // الصفحاتُ تمرّر `?? ""` وقيمةُ الصورة تأتي مع ردّ التفاصيل بعد
+        // لحظة (وهو ما يذكره `useOldImageOnUrlChange` أعلاه). فكانت تُرسم
+        // أيقونةُ إعادةٍ **لا تُلمَس** على كلّ صورةٍ حتّى يصل الردّ، فتظهر
+        // الشاشةُ كلُّها مضروبةً ثمّ تصحّ.
+        //
+        // ويبقى الصندوقُ الرماديُّ: فهو موضعُ صورةٍ لم تأتِ — أو لا وجودَ
+        // لها، فيستوي الحالان. وأمّا الفشلُ الحقيقيُّ فيُمرَّر معه `retry`،
+        // فتظهر الأيقونةُ وتعمل.
         child: onRetry == null
-            ? icon
+            ? const SizedBox.shrink()
             : GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: handleRetry,
@@ -323,9 +333,18 @@ String addSuitableWidthAndHeightToImage({
   final int fWidth = max(10, (width * 1.5).round());
   final int fHeight = max(10, (height * 1.5).round());
 
-  List<String> list = imageUrl.split('upload');
+  // الشقُّ عند **أوّل** `upload` لا على كلّ وقوعٍ لها.
+  //
+  // وكان `split('upload')` ثمّ `list[0]` و`list[1]`: فرابطٌ تكرّرت فيه
+  // الكلمةُ — وهو ما يقع متى رُكّبت قاعدةٌ تنتهي بـ`/image/upload` على مسارٍ
+  // يبدأ بـ`/image/upload/` — يُعيد ثلاثةَ أجزاءٍ فيُهمل الثالثَ: فلا يخرج
+  // الرابطُ مكرَّراً فحسب، بل **مقطوعَ الذيل**. وهذه القراءةُ تحفظ الذيل،
+  // ومخرجُها لوقوعٍ واحدٍ هو مخرجُ السابق حرفاً بحرف.
+  const String marker = 'upload';
+  final int cut = imageUrl.indexOf(marker);
+  final List<String> list = <String>[imageUrl.substring(0, cut)];
 
-  String pathAfterUpload = list[1];
+  String pathAfterUpload = imageUrl.substring(cut + marker.length);
   if (!pathAfterUpload.startsWith('/')) {
     pathAfterUpload = '/$pathAfterUpload';
   }

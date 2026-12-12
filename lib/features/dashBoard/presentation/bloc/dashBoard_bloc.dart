@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:injectable/injectable.dart';
+import 'package:trydos/common/helper/media_url.dart';
 import 'package:trydos/common/helper/show_message.dart';
 import 'package:trydos/core/domin/repositories/prefs_repository.dart';
 import 'package:trydos/core/use_case/use_case.dart';
@@ -65,7 +66,6 @@ import 'package:trydos/features/dashBoard/domain/useCase/create_seller_story_use
 export 'package:trydos/features/dashBoard/domain/useCase/create_seller_story_usecase.dart';
 import 'package:trydos/features/dashBoard/domain/useCase/delete_seller_story_usecase.dart';
 import 'package:trydos/core/domin/usecases/upload_file_media_server_usecase.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:trydos/core/error/failures.dart';
 import 'package:trydos/features/dashBoard/data/models/get_seller_comments_model.dart';
 import 'package:trydos/features/dashBoard/domain/useCase/get_seller_comments_usecase.dart';
@@ -993,7 +993,8 @@ class DashboardBloc extends Bloc<DashBoardEvent, DashBoardState> {
       CreateSellerStoryParams(
         userId: userId,
         sellerId: sellerId,
-        filePath: '${dotenv.env['MEDIA_SERVER_URL']}${uploaded.url}',
+        // القاعدةُ المجرّدة: قيمةُ `.env` تنتهي بشرطةٍ و`url` يبدأ بشرطة.
+        filePath: '${MediaUrl.base}${uploaded.url}',
         isVideo: event.isVideo,
         link: event.link,
         productId: event.productId,
