@@ -1,10 +1,10 @@
 import 'dart:convert';
 
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:intl/intl.dart';
 import 'package:trydos/features/home/data/models/get_product_detail_without_related_products_model.dart';
 import 'package:trydos/features/home/data/models/get_product_listing_with_filters_model.dart';
 import 'package:trydos/common/helper/dev_log.dart';
+import 'package:trydos/core/utils/media_display_url.dart';
 
 GetProductListingWithoutFiltersModel
 getProductListingWithoutFiltersModelFromJson(String str) =>
@@ -834,9 +834,10 @@ class Thumbnail {
   );
 
   factory Thumbnail.fromJson(Map<String, dynamic> json) => Thumbnail(
-    filePath: (json["file_path"].contains("media_server")
-        ? json["file_path"]
-        : "${dotenv.env['Media_S3_Server']}${json["file_path"]}"),
+    filePath: mediaDisplayUrl(
+      json["file_path"]?.toString() ?? '',
+      legacyFolder: '',
+    ),
     originalWidth: json["original_width"] == null
         ? "0"
         : (json["original_width"] ?? "").toString().replaceAll(

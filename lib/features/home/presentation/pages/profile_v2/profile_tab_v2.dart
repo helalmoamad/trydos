@@ -443,7 +443,16 @@ class ProfileTabV2 extends StatelessWidget {
   /// مربّع الصورة، 116 × 115 على (290، 136): 12 نزولاً و12 عن حافّة البطاقة
   /// اليمنى. ويفتح شاشة الصورة.
   Widget _photoBox() {
-    final bool hasPhoto = photo.isNotEmpty;
+    // **ليس الفراغُ وحدَه غياباً.** فـ`myProfilePhoto` قد يحمل النصَّ `"null"`
+    // حرفاً — يُنتجه `toString()` على قيمةٍ لاغية — فيمرّ من `isNotEmpty`
+    // فيُطلب من الشبكة ملفٌّ بهذا الاسم، فيُرسم مربّعٌ مكسور. والمقصودُ
+    // بغياب الصورة شيءٌ واحد: **حالةُ «أضف صورة»** المرسومةُ في الملفّ.
+    final String trimmed = photo.trim();
+    final bool hasPhoto =
+        trimmed.isNotEmpty &&
+        trimmed != 'null' &&
+        trimmed != 'false' &&
+        trimmed != 'undefined';
     return _Tap(
       onTap: onOpenPhoto,
       scale: 0.97,
@@ -460,33 +469,47 @@ class ProfileTabV2 extends StatelessWidget {
         // (230 .. 252 في الملفّ) زواياه المستديرة بكسلاً تحت المربّع.
         clipBehavior: hasPhoto ? Clip.antiAlias : Clip.none,
         child: hasPhoto
-            ? Image.network(photo, fit: BoxFit.cover)
-            : Stack(
-                clipBehavior: Clip.none,
-                children: <Widget>[
-                  Positioned(
-                    left: ProfileTabDesign.avatarX.w,
-                    top: ProfileTabDesign.avatarY.h,
-                    child: const XdSvg(
-                      'avatarSmall',
-                      folder: kProfileSvg,
-                      w: ProfileTabDesign.avatarW,
-                      h: ProfileTabDesign.avatarH,
-                    ),
-                  ),
-                  // الشريط 22 طولاً من y 94. والملفّ يضعه فوق آخر 7.24 من
-                  // الرمز، فهامشه في الويب سالب — وهنا يُوضع بـ`Positioned`
-                  // لأنّ `Padding` في فلَتَر يرفض الهامش السالب.
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    top: ProfileTabDesign.stripY.h,
-                    height: ProfileTabDesign.stripH.h,
-                    child: _addPhotoStrip(),
-                  ),
-                ],
-              ),
+            // ورابطٌ لا يُحمَّل يسقط إلى الحالة نفسِها: فالمستخدمُ لا يعنيه
+            // أكانت الصورةُ غائبةً عن الحساب أم تعذّر جلبُها — يعنيه أن
+            // يراها فارغةً تدعوه إلى إضافةٍ، لا مكسورة. وبلا هذا كان
+            // `Image.network` يرسم مربّعَ خطأٍ عند أوّل رابطٍ ميّت.
+            ? Image.network(
+                trimmed,
+                fit: BoxFit.cover,
+                errorBuilder: (BuildContext _, Object __, StackTrace? ___) =>
+                    _emptyPhoto(),
+              )
+            : _emptyPhoto(),
       ),
+    );
+  }
+
+  /// حالةُ «لا صورة»: رمزُ المستخدم وشريطُ «أضف صورة» — وهي ما يرسمه الملفّ.
+  Widget _emptyPhoto() {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: <Widget>[
+        Positioned(
+          left: ProfileTabDesign.avatarX.w,
+          top: ProfileTabDesign.avatarY.h,
+          child: const XdSvg(
+            'avatarSmall',
+            folder: kProfileSvg,
+            w: ProfileTabDesign.avatarW,
+            h: ProfileTabDesign.avatarH,
+          ),
+        ),
+        // الشريط 22 طولاً من y 94. والملفّ يضعه فوق آخر 7.24 من الرمز،
+        // فهامشه في الويب سالب — وهنا يُوضع بـ`Positioned` لأنّ `Padding`
+        // في فلَتَر يرفض الهامش السالب.
+        Positioned(
+          left: 0,
+          right: 0,
+          top: ProfileTabDesign.stripY.h,
+          height: ProfileTabDesign.stripH.h,
+          child: _addPhotoStrip(),
+        ),
+      ],
     );
   }
 

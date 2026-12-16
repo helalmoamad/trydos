@@ -4,7 +4,7 @@
 
 import 'dart:convert';
 
-import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:trydos/core/utils/media_display_url.dart';
 
 MainCategoriesResponseModel mainCategoriesResponseModelFromJson(String str) =>
     MainCategoriesResponseModel.fromJson(json.decode(str));
@@ -79,9 +79,10 @@ class FlatPhotoPath {
   );
 
   factory FlatPhotoPath.fromJson(Map<String, dynamic> json) => FlatPhotoPath(
-    filePath: (json["file_path"].contains("media_server")
-        ? json["file_path"]
-        : "${dotenv.env['Media_S3_Server']}${json["file_path"]}"),
+    filePath: mediaDisplayUrl(
+      json["file_path"]?.toString() ?? '',
+      legacyFolder: '',
+    ),
     originalHeight: json["original_height"],
     originalWidth: json["original_width"],
   );

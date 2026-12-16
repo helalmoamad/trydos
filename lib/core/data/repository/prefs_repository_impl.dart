@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trydos/common/helper/media_registry_entry.dart';
@@ -12,6 +11,7 @@ import 'dart:convert' as convert;
 
 import '../../utils/json_size_cap.dart';
 import 'package:trydos/common/helper/dev_log.dart';
+import 'package:trydos/core/utils/media_display_url.dart';
 
 class PrefsRepositoryImpl extends PrefsRepository {
   PrefsRepositoryImpl(
@@ -544,14 +544,35 @@ class PrefsRepositoryImpl extends PrefsRepository {
       _preferences.setString(PrefsKey.marketName, name);
 
   @override
-  String? get myChatPhoto {
-    String? photo = _preferences.getString(PrefsKey.chatPhoto);
-    if (photo == "" || photo == null) {
+  String? get myChatPhoto =>
+      _storedPhotoAsUrl(_preferences.getString(PrefsKey.chatPhoto));
+
+  /// رابطُ عرض صورة الحساب من القيمة المحفوظة، أو `null` إن لم تكن هناك صورة.
+  ///
+  /// والقيمةُ المحفوظة تأتي بشكلين، لأنّ مواضعَ الحفظ لا تتّفق: أربعةٌ تحفظ
+  /// ما أرسله الخادمُ خامّاً (اسمَ ملفٍّ أو مساراً فرعيّاً)، وواحدٌ كان يحفظ
+  /// رابطاً مبنيّاً. فكان هذا الـgetter يبني **فوق المبنيّ**:
+  ///
+  ///   `…/image/upload` + `https://…/image/upload/abc.jpg`
+  ///
+  /// لأنّ فحصَه كان باسم مضيفٍ متروك (`media_server`)، فلا يصدق على المضيف
+  /// الجاري — ولا يصدق على الذي يليه. و[mediaDisplayUrl] تسأل عن **شكل**
+  /// القيمة لا عن مضيفها: الرابطُ الكاملُ يُعاد كما هو، وما سواه يُوصَل
+  /// بالقاعدة بشرطةٍ واحدة (وكان الوصلُ بلا شرطةٍ أصلاً: `uploadabc.jpg`).
+  ///
+  /// و`def.png` علامةُ «لا صورة» التي يحفظها الخادمُ عند إزالتها
+  /// ([photo_page_v2] ترسلها). فتُقرأ هنا غياباً، فيستوي عندها كلُّ من يقرأ:
+  /// بطاقةُ الملفّ وشاشةُ الصورة والشريطُ السفليّ.
+  static String? _storedPhotoAsUrl(String? stored) {
+    final String photo = (stored ?? '').trim();
+    if (photo.isEmpty ||
+        photo == 'null' ||
+        photo == 'undefined' ||
+        photo == 'def.png') {
       return null;
     }
-    return photo.contains("cloudinary") || photo.contains("media_server")
-        ? photo
-        : ("${dotenv.env['Media_S3_Server']}" + photo);
+    final String url = mediaDisplayUrl(photo, legacyFolder: '');
+    return url.isEmpty ? null : url;
   }
 
   @override
@@ -1157,20 +1178,8 @@ class PrefsRepositoryImpl extends PrefsRepository {
   }
 
   @override
-  // TODO: implement myProfilePhoto
-  String? get myProfilePhoto {
-    if (_preferences.getString(PrefsKey.profilePhoto) == "" ||
-        _preferences.getString(PrefsKey.profilePhoto) == null) {
-      return null;
-    }
-    String photo = "";
-    photo = _preferences.getString(PrefsKey.profilePhoto) ?? "";
-    photo = (photo.contains("cloudinary") || photo.contains("media_server")
-        ? photo
-        : ("${dotenv.env['Media_S3_Server']}" + photo));
-    devLog(photo);
-    return photo;
-  }
+  String? get myProfilePhoto =>
+      _storedPhotoAsUrl(_preferences.getString(PrefsKey.profilePhoto));
 
   @override
   Future<bool> setMyProfilePhoto(String? photo) =>

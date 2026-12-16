@@ -4,10 +4,10 @@
 
 import 'dart:convert';
 
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:trydos/core/utils/extensions/list.dart';
 import 'package:trydos/features/home/data/models/get_home_boutiqes_model.dart';
 import 'package:trydos/features/home/data/models/get_product_listing_with_filters_model.dart';
+import 'package:trydos/core/utils/media_display_url.dart';
 
 GetProductFiltersModel getProductFiltersModelFromJson(String str) =>
     GetProductFiltersModel.fromJson(json.decode(str));
@@ -219,9 +219,10 @@ class CategoryBanner {
   );
 
   factory CategoryBanner.fromJson(Map<String, dynamic> json) => CategoryBanner(
-    filePath: (json["file_path"].contains("media_server")
-        ? json["file_path"]
-        : "${dotenv.env['Media_S3_Server']}${json["file_path"]}"),
+    filePath: mediaDisplayUrl(
+      json["file_path"]?.toString() ?? '',
+      legacyFolder: '',
+    ),
     originalWidth: (json["original_width"] ?? "").toString().replaceAll(
       RegExp(r'[^0-9.]'),
       '',
@@ -375,9 +376,10 @@ class Thumbnail {
   );
 
   factory Thumbnail.fromJson(Map<String, dynamic> json) => Thumbnail(
-    filePath: (json["file_path"].contains("media_server")
-        ? json["file_path"]
-        : "${dotenv.env['Media_S3_Server']}${json["file_path"]}"),
+    filePath: mediaDisplayUrl(
+      json["file_path"]?.toString() ?? '',
+      legacyFolder: '',
+    ),
     originalWidth: (json["original_width"] ?? "").toString().replaceAll(
       RegExp(r'[^0-9.]'),
       '',
