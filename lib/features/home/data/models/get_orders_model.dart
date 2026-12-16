@@ -1,5 +1,6 @@
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:trydos/core/utils/extensions/list.dart';
+import 'package:trydos/core/utils/media_display_url.dart';
+import 'package:trydos/core/utils/json_read.dart';
 
 class OrderModel {
   final bool? isSuccessful;
@@ -37,8 +38,8 @@ class OrderModel {
   factory OrderModel.fromJson(Map<String, dynamic> json) => OrderModel(
     isSuccessful: json["isSuccessful"],
     hasContent: json["hasContent"],
-    code: json["code"],
-    message: json["message"],
+    code: jsonInt(json["code"]),
+    message: jsonText(json["message"]),
     detailedError: json["detailed_error"],
     data: json["data"] == null ? null : OrderDataModel.fromJson(json["data"]),
   );
@@ -74,9 +75,9 @@ class OrderDataModel {
   );
 
   factory OrderDataModel.fromJson(Map<String, dynamic> json) => OrderDataModel(
-    total: json["total_order_group"],
-    limit: json["limit"],
-    offset: json["offset"],
+    total: jsonInt(json["total_order_group"]),
+    limit: jsonInt(json["limit"]),
+    offset: jsonInt(json["offset"]),
     orders: json["orders"] == null
         ? []
         : List<OrderListModel>.from(
@@ -250,9 +251,9 @@ class OrderListModel {
   );
 
   factory OrderListModel.fromJson(Map<String, dynamic> json) => OrderListModel(
-    id: json["id"],
-    customerId: json["customer_id"],
-    paymentStatus: json["payment_status"],
+    id: jsonInt(json["id"]),
+    customerId: jsonInt(json["customer_id"]),
+    paymentStatus: jsonText(json["payment_status"]),
     orderStatus: json["order_status"] == null
         ? null
         : OrderStatus.fromJson(json["order_status"]),
@@ -263,7 +264,7 @@ class OrderListModel {
     paymentMethod: json["payment_method"] == null
         ? null
         : OrderStatus.fromJson(json["payment_method"]),
-    transactionRef: json["transaction_ref"],
+    transactionRef: jsonText(json["transaction_ref"]),
     orderAmount: json["order_amount"] == null
         ? 0
         : double.parse(json["order_amount"].toString()),
@@ -276,23 +277,23 @@ class OrderListModel {
     shippingCost: json["shipping_cost"] == null
         ? 0
         : double.parse(json["shipping_cost"].toString()),
-    shippingAddress: json["shipping_address"],
+    shippingAddress: jsonInt(json["shipping_address"]),
     shippingAddressData: json["shipping_address_data"] == null
         ? null
         : ShippingAddressData.fromJson(json["shipping_address_data"]),
     billingAddress: json["billing_address"],
     billingAddressData: json["billing_address_data"],
-    discountType: json["discount_type"],
-    couponCode: json["coupon_code"],
-    shippingMethodId: json["shipping_method_id"],
-    ownerType: json["owner_type"],
+    discountType: jsonText(json["discount_type"]),
+    couponCode: jsonText(json["coupon_code"]),
+    shippingMethodId: jsonInt(json["shipping_method_id"]),
+    ownerType: jsonText(json["owner_type"]),
     ownerId: json["owner_id"].toString(),
-    orderGroupId: json["order_group_id"],
+    orderGroupId: jsonText(json["order_group_id"]),
     canUpdateAddress: json["can_update_address"],
     canChangeVariant: json["can_change_variant"],
     canCanceleOrder: json["can_cancele_order"],
-    verificationCode: json["verification_code"],
-    orderNote: json["order_note"],
+    verificationCode: jsonText(json["verification_code"]),
+    orderNote: jsonText(json["order_note"]),
     sellerId: json["seller_id"] == null ? null : json["seller_id"].toString(),
     createdAt: json["created_at"] ?? '',
     orderCanReturn: json["order_can_return"],
@@ -477,10 +478,10 @@ class OrderListDetailModel {
           json["is_reported"] == true ||
           json["is_reported"] == 1 ||
           json["is_reported"] == "1",
-      id: json["id"],
-      orderId: json["order_id"],
-      productId: json["product_id"],
-      productSlug: json["product_slug"],
+      id: jsonInt(json["id"]),
+      orderId: jsonInt(json["order_id"]),
+      productId: jsonInt(json["product_id"]),
+      productSlug: jsonText(json["product_slug"]),
       // comments: json["comments"] == null
       //    ? []
       //    : List<OrderRatingAndComment>.from(
@@ -497,8 +498,8 @@ class OrderListDetailModel {
           ? 0
           : double.parse(json["offer_price"].toString()),
       tax: json["tax"] == null ? 0 : double.parse(json["tax"].toString()),
-      deliveryStatus: json["delivery_status"],
-      paymentStatus: json["payment_status"],
+      deliveryStatus: jsonText(json["delivery_status"]),
+      paymentStatus: jsonText(json["payment_status"]),
       shippingMethodId: json["shipping_method_id"],
       variant: json["variant"] == null ? null : json["variant"],
       collectProductAfterOrdering: json["collect_product_after_ordering"],
@@ -515,18 +516,14 @@ class OrderListDetailModel {
                     ),
                   ).where((element) => element.type == json["variant"]).toList()
           : [],
-      discountType: json["discount_type"],
-      isStockDecreased: json["is_stock_decreased"],
+      discountType: jsonText(json["discount_type"]),
+      isStockDecreased: jsonInt(json["is_stock_decreased"]),
       refundRequest: json["refund_request"].toString(),
       refundRequestStatus: json["refund_request_status"],
-      isOdooProduct: json["is_odoo_product"],
-      odooId: json["odoo_id"],
-      odooOrderId: json["odoo_order_id"],
-      image: (json["image"]?.contains("cloudinary") ?? false)
-          ? json["image"]
-          : ((json["image"].contains("media_server") ?? false)
-                ? json["image"]
-                : "${dotenv.env['Media_S3_Server']}${json["image"]}"),
+      isOdooProduct: jsonInt(json["is_odoo_product"]),
+      odooId: jsonInt(json["odoo_id"]),
+      odooOrderId: jsonInt(json["odoo_order_id"]),
+      image: mediaDisplayUrl(json["image"]?.toString() ?? '', legacyFolder: ''),
     );
   }
 
@@ -584,9 +581,9 @@ class OrderRatingAndComment {
 
   factory OrderRatingAndComment.fromJson(Map<String, dynamic> json) =>
       OrderRatingAndComment(
-        id: json["id"],
-        comment: json["comment"],
-        starRating: json["star_rating"],
+        id: jsonInt(json["id"]),
+        comment: jsonText(json["comment"]),
+        starRating: jsonText(json["star_rating"]),
       );
 
   Map<String, dynamic> toJson() => {
@@ -659,12 +656,12 @@ class OrderProductDetailsModel {
 
   factory OrderProductDetailsModel.fromJson(Map<String, dynamic> json) =>
       OrderProductDetailsModel(
-        id: json["id"],
-        name: json["name"],
-        slug: json["slug"],
-        shareLink: json["share_link"],
-        details: json["details"],
-        thumbnail: json["thumbnail"],
+        id: jsonInt(json["id"]),
+        name: jsonText(json["name"]),
+        slug: jsonText(json["slug"]),
+        shareLink: jsonText(json["share_link"]),
+        details: jsonText(json["details"]),
+        thumbnail: jsonText(json["thumbnail"]),
         countOfPieces: json["count_of_pieces"] ?? 0,
         images: json["images"] == null
             ? []
@@ -712,8 +709,8 @@ class GetOrderRatingModel {
 
   factory GetOrderRatingModel.fromJson(Map<String, dynamic> json) =>
       GetOrderRatingModel(
-        overallRating: json["overall_rating"],
-        totalRating: json["total_rating"],
+        overallRating: jsonInt(json["overall_rating"]),
+        totalRating: jsonInt(json["total_rating"]),
       );
 
   Map<String, dynamic> toJson() => {
@@ -769,17 +766,17 @@ class GetOrderVariationModel {
 
   factory GetOrderVariationModel.fromJson(Map<String, dynamic> json) =>
       GetOrderVariationModel(
-        id: json["id"],
-        size: json["size"],
+        id: jsonText(json["id"]),
+        size: jsonText(json["size"]),
         color: json["color"] == null
             ? null
             : VariationColor.fromJson(json["color"]),
-        type: json["type"],
+        type: jsonText(json["type"]),
         price: double.tryParse(json["price"].toString()),
         offerPrice: double.tryParse(json["offer_price"].toString()),
         luckPrice: double.tryParse(json["luck_price"].toString()),
-        sku: json["sku"],
-        qty: json["qty"],
+        sku: jsonText(json["sku"]),
+        qty: jsonInt(json["qty"]),
       );
 
   Map<String, dynamic> toJson() => {
@@ -936,28 +933,28 @@ class ShippingAddressData {
 
   factory ShippingAddressData.fromJson(Map<String, dynamic> json) =>
       ShippingAddressData(
-        id: json["id"],
-        countryIso: json["country_iso"],
-        customerId: json["customer_id"],
-        contactPersonName: json["contact_person_name"],
-        addressType: json["address_type"],
-        address: json["address"],
-        addressDetail: json["address_detail"],
-        country: json["country"],
-        province: json["province"],
-        city: json["city"],
-        town: json["town"],
-        street: json["street"],
-        building: json["building"],
+        id: jsonInt(json["id"]),
+        countryIso: jsonText(json["country_iso"]),
+        customerId: jsonInt(json["customer_id"]),
+        contactPersonName: jsonText(json["contact_person_name"]),
+        addressType: jsonText(json["address_type"]),
+        address: jsonText(json["address"]),
+        addressDetail: jsonText(json["address_detail"]),
+        country: jsonText(json["country"]),
+        province: jsonText(json["province"]),
+        city: jsonText(json["city"]),
+        town: jsonText(json["town"]),
+        street: jsonText(json["street"]),
+        building: jsonText(json["building"]),
         zip: json["zip"],
-        phone: json["phone"],
+        phone: jsonText(json["phone"]),
         alternativePhone: json["alternative_phone"],
         createdAt: json["created_at"] ?? '',
         updatedAt: json["updated_at"] ?? '',
-        latitude: json["latitude"],
-        longitude: json["longitude"],
-        isBilling: json["is_billing"],
-        isDefault: json["is_default"],
+        latitude: jsonText(json["latitude"]),
+        longitude: jsonText(json["longitude"]),
+        isBilling: jsonInt(json["is_billing"]),
+        isDefault: jsonInt(json["is_default"]),
         email: json["email"],
         cost: json["cost"].toString(),
         duration: json["duration"],

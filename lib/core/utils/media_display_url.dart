@@ -42,7 +42,18 @@ String mediaDisplayUrl(
 
   final String base = (baseUrl ?? dotenv.env['Media_S3_Server'] ?? '')
       .replaceAll(RegExp(r'/+$'), '');
-  final String path = trimmed.replaceAll(RegExp(r'^/+'), '');
+  String path = trimmed.replaceAll(RegExp(r'^/+'), '');
+
+  // القاعدة تنتهي بمجلّد التسليم (`/image/upload`). فإن حملته القيمة أيضاً —
+  // وهو ما يعيده خادم الوسائط في `url` — كُتب المقطع مرّتين فلا يُحمَّل شيء.
+  // تُقرأ القاعدة لتُعرف بادئتها، فلا يُكتب اسم مجلّد في الكود.
+  final String basePath = (Uri.tryParse(base)?.path ?? '').replaceAll(
+    RegExp(r'^/+|/+$'),
+    '',
+  );
+  if (basePath.isNotEmpty && path.startsWith('$basePath/')) {
+    path = path.substring(basePath.length + 1);
+  }
 
   // مسار فرعي: يحمل مجلّده معه
   if (path.contains('/')) return '$base/$path';

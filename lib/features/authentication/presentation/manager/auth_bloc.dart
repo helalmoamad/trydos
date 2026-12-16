@@ -4,7 +4,6 @@ import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:equatable/equatable.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:injectable/injectable.dart';
@@ -1499,17 +1498,16 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           await _prefsRepository.setMyStoriesName(userInfo.name!);
         }
         if (userInfo.image != null && userInfo.image != "") {
-          await _prefsRepository.setMyProfilePhoto(
-            userInfo.image!.contains("media_server")
-                ? userInfo.image
-                : ("${dotenv.env['Media_S3_Server']}/" + userInfo.image!),
-          );
-          await _prefsRepository.setMyChatPhoto(
-            userInfo.image!.contains("cloudinary") ||
-                    userInfo.image!.contains("media_server")
-                ? userInfo.image
-                : ("${dotenv.env['Media_S3_Server']}" + userInfo.image!),
-          );
+          // تُحفظ **كما أرسلها الخادم**، ويُبنى الرابطُ عند القراءة
+          // (`myProfilePhoto` و`myChatPhoto`) — كما تفعل مواضعُ الحفظ الأربعةُ
+          // الأخرى في هذا الملفّ.
+          //
+          // وكان هنا يُبنى الرابطُ قبل الحفظ، فيبنيه القارئُ مرّةً ثانيةً فوقه
+          // (`…/image/upload` + `https://…/image/upload/abc.jpg`) لأنّ فحصَه
+          // باسم مضيفٍ متروك. والسطران لم يكونا متّفقَين أصلاً: أحدُهما يصل
+          // بشرطةٍ والآخرُ بلا شرطة.
+          await _prefsRepository.setMyProfilePhoto(userInfo.image);
+          await _prefsRepository.setMyChatPhoto(userInfo.image);
         }
 
         await _prefsRepository.setMyMarketId(userInfo.id.toString());

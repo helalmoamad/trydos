@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' hide Category;
 import 'package:flutter/material.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:trydos/features/app/trydos_shimmer_loading_stateless.dart';
+import 'package:trydos/common/helper/dev_log.dart';
 
 class MyCachedNetworkImage extends StatelessWidget {
   const MyCachedNetworkImage({
@@ -178,13 +179,22 @@ class MyCachedNetworkImage extends StatelessWidget {
                 );
               },
           // عند الفشل يعرض سهم إعادة التحميل فوراً وبشكل مستقر وبسيط
-          errorWidget: (context, errorUrl, error) => _buildErrorWidget(
-            isBoutique,
-            safeFallbackHeight,
-            effectiveWidth,
-            url,
-            retry,
-          ),
+          errorWidget: (context, errorUrl, error) {
+            // ويُسجَّل الرابطُ الفاشلُ وسببُه.
+            //
+            // فالتسخينُ يُسجّل فشلَه («Error warming disk cache for …») ولم
+            // يكن العرضُ يُسجّل شيئاً — فإذا عُطبت صورةٌ لم يكن في اليد ما
+            // يُقابَل: أهو الرابطُ نفسُه في الجانبين أم رابطان؟ ومع هذين
+            // السطرين يُقرأ الجوابُ من السجلّ بلا تخمين.
+            devLog('image failed: $errorUrl', error);
+            return _buildErrorWidget(
+              isBoutique,
+              safeFallbackHeight,
+              effectiveWidth,
+              url,
+              retry,
+            );
+          },
         ),
       ),
     );

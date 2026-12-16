@@ -1,3 +1,5 @@
+import 'package:trydos/core/utils/json_read.dart';
+
 class ConvertItemFromCartToOldCartModel {
   final bool? isSuccessful;
   final bool? hasContent;
@@ -39,7 +41,10 @@ class ConvertItemFromCartToOldCartModel {
     code: json["code"],
     message: json["message"],
     detailedError: json["detailed_error"],
-    data: json["data"] == null ? null : Map<String, dynamic>.from(json["data"]),
+    // والخادمُ يُرسل `data: []` حين `hasContent: false` — قائمةً فارغةً لا
+    // خريطةً فارغة. فكان `Map.from` يرفع الخطأَ على ردٍّ **ناجح** (200،
+    // `isSuccessful: true`)، فتُعدُّ العمليّةُ فاشلةً وقد تمّت.
+    data: jsonMap(json["data"]),
   );
 
   Map<String, dynamic> toJson() => {
