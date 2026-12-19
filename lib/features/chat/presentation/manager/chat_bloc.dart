@@ -56,6 +56,8 @@ import 'chat_state.dart';
 import 'helper_function_for_chat_bloc/group_received_message_on_days.dart';
 import 'helper_function_for_chat_bloc/merge_chats_from_pagination.dart';
 import 'package:trydos/common/helper/dev_log.dart';
+import 'package:trydos/features/chat/presentation/utils/firebase_presence.dart';
+import 'package:trydos/features/chat/presentation/utils/chat_presence.dart';
 
 const throttleDuration = Duration(minutes: 2);
 
@@ -214,6 +216,14 @@ class ChatBloc extends HydratedBloc<ChatEvent, ChatState> {
     ClearChatEvent event,
     Emitter<ChatState> emit,
   ) async {
+    // الحضورُ بياناتٌ شخصيّةٌ كجهات الاتّصال: يُمحى ما حُفظ منه وتُلغى
+    // متابعاتُه، وإلّا ظهر حضورُ أصدقاء الحساب السابق للحساب التالي.
+    ChatPresence.forgetAll();
+    FirebasePresence.unwatchAllPresence();
+    FirebasePresence.stopPublishingPresence();
+    // والنشاطُ مثلُه: مستمعوه على عقد أصدقاء الحساب السابق، و`myChatId` ثابتٌ
+    // لا يُعاد قراءتُه — فمستمعٌ باقٍ يكتب نشاطاً في محادثةٍ لم تعد موجودة.
+    FirebasePresence.unwatchAllTyping();
     emit(
       state.copyWith(
         unReadMessagesFromAllChats: 0,

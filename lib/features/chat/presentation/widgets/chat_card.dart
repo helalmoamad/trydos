@@ -168,6 +168,12 @@ class _ChatCardState extends ThemeState<ChatCard> {
           typingIndicator.value++;
         }
       });
+    } else if (!widget.thereActivity && timer != null) {
+      // كان يبدأ مع أوّل نشاطٍ ولا يقف إلّا بزوال الصفّ: مؤقّتٌ في الثانية
+      // لكلّ صفٍّ مرّ به نشاطٌ يوماً، يبقى يدقّ ما دامت القائمةُ مفتوحة.
+      timer?.cancel();
+      timer = null;
+      typingIndicator.value = 0;
     }
     String messageType = '';
     bool isDeleteForAll = false;

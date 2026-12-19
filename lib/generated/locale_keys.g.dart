@@ -1381,5 +1381,8 @@ abstract class  LocaleKeys {
   static const slogan_social_commerce = 'slogan_social_commerce';
   static const slogan_shopping_redefined = 'slogan_shopping_redefined';
   static const slogan_revolutionary = 'slogan_revolutionary';
+  static const online_now = 'online_now';
+  static const last_seen = 'last_seen';
+  static const at_oclock = 'at_oclock';
 
 }

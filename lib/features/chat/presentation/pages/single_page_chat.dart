@@ -77,6 +77,8 @@ import '../widgets/chat_v2/document_message_host.dart';
 import '../widgets/chat_v2/file_location_messages_v2.dart';
 import '../../../app/vedio_player.dart';
 import 'package:trydos/features/chat/presentation/manager/chat_block_status.dart';
+import 'package:trydos/features/chat/presentation/utils/firebase_presence.dart';
+import 'package:trydos/features/chat/presentation/utils/chat_presence.dart';
 
 class SinglePageChat extends StatefulWidget {
   const SinglePageChat({
@@ -378,7 +380,7 @@ class _SinglePageChatState extends State<SinglePageChat> {
         chatId: widget.chatId,
       ),
     );
-    //  FirebasePresence.listeningToConnectStatus(friendId:);
+    _watchFriendPresence();
     //  if (int.tryParse(widget.chatId) != null) {
     //  chatBloc.add(GetMediaCountEvent(channelId: widget.chatId.toString()));
     // }
@@ -408,6 +410,14 @@ class _SinglePageChatState extends State<SinglePageChat> {
       const AddUserConntctSatuseEvent(userConnectedStatuse: " ", chatId: " "),
     );
     _searchDebounce?.cancel();
+    // الحضورُ لا يقرؤه بعد هذه الشاشة أحد — فيُلغى اشتراكُه معها، ولا يبقى
+    // مستمعٌ لكلّ مَن حادثتُه في الجلسة.
+    _friendWait?.cancel();
+    _friendWait = null;
+    if (_watchedFriendId != null) {
+      FirebasePresence.unwatchPresenceOf(_watchedFriendId!);
+      _watchedFriendId = null;
+    }
     autoScrollController.dispose();
     _audioPlayer.dispose();
     flashSeq.dispose();
@@ -451,6 +461,56 @@ class _SinglePageChatState extends State<SinglePageChat> {
         parentMessageId: searchResults[indexForEveryTextInSearchResult],
       );
     }
+  }
+
+  /// معرّفُ الطرف الآخر في هذا الحوار، أو `null` قبل أن تصل أعضاؤه.
+  ///
+  /// ويُقرأ من الحالة في كلّ نداء: المحادثةُ قد تُفتح من إشعارٍ قبل أن تصل
+  /// قائمتُها، فيصل الأعضاءُ بعد لحظة.
+  int? get _friendId {
+    final ChatState s = chatBloc.state;
+    for (final Chat c in <Chat>[...s.chats, ...s.pinnedChats]) {
+      if (c.id != widget.chatId && c.localId != widget.chatId) continue;
+      return FirebasePresence.otherMemberIdOf(
+        c,
+        _prefsRepository.myChatId ?? 0,
+      );
+    }
+    return null;
+  }
+
+  /// مَن تُتابَع حضورُه الآن — كي يُلغى اشتراكُه عند الخروج من الشاشة.
+  int? _watchedFriendId;
+
+  /// انتظارُ وصولِ أعضاء الحوار إن فُتح قبلهم.
+  StreamSubscription<ChatState>? _friendWait;
+
+  /// يتابع حضورَ الطرف الآخر ما إن يُعرف معرّفُه.
+  ///
+  /// ونداؤه متكرّرٌ لا يُضاعف الاشتراك — [FirebasePresence.watchPresenceOf]
+  /// تتجاهل مَن تُتابَع سلفاً.
+  ///
+  /// وهو الموضعُ **الوحيد** الذي يُتابَع منه الحضور: صفُّ قائمة المحادثات
+  /// يعرض النشاطَ وحدَه («يكتب…») ولا يعرض «متّصل الآن»، فلا تُتابَع
+  /// المحادثاتُ كلُّها من القشرة. ولهذا يُلغى الاشتراكُ في [dispose].
+  void _watchFriendPresence() {
+    final int? id = _friendId;
+    if (id != null) {
+      FirebasePresence.watchPresenceOf(id);
+      _watchedFriendId = id;
+      return;
+    }
+    // والحوارُ يُفتح من إشعارٍ قبل أن تصل قائمتُه، فلا يُعرف الطرفُ الآخر
+    // لحظةَ `initState`. وكان النداءُ مرّةً واحدةً هناك: فمن فتح من إشعارٍ
+    // لا يرى «متّصل الآن» ولا «آخر ظهور» ما دام في الشاشة.
+    _friendWait ??= chatBloc.stream.listen((_) {
+      final int? arrived = _friendId;
+      if (arrived == null) return;
+      FirebasePresence.watchPresenceOf(arrived);
+      _watchedFriendId = arrived;
+      _friendWait?.cancel();
+      _friendWait = null;
+    });
   }
 
   /// هل حُظر هذا الحوار فيما تحمله [state]؟ — الحكمُ في [isChatBlocked].
@@ -2813,69 +2873,64 @@ class _SinglePageChatState extends State<SinglePageChat> {
                   ),
                 );
               } else {
-                return BlocBuilder<ChatBloc, ChatState>(
-                  builder: (context, state) {
-                    return state.userConnectedStatuse != ' ' &&
-                            DateTime.tryParse(state.userConnectedStatuse) !=
-                                null
-                        ? DateTime.parse(state.userConnectedStatuse)
-                                      .subtract(Duration(minutes: duration))
-                                      .difference(DateTime.now().toUtc())
-                                      .inMinutes
-                                      .abs() <=
-                                  5
-                              ? MyTextWidget(
-                                  "Online",
-                                  overflow: TextOverflow.ellipsis,
-                                  style: textTheme.titleMedium?.mq.copyWith(
-                                    color: const Color(0xff007CFF),
-                                  ),
-                                )
-                              : Row(
-                                  children: [
-                                    MyTextWidget(
-                                      "أخر ظهور ",
-                                      overflow: TextOverflow.ellipsis,
-                                      style: textTheme.titleMedium?.mq.copyWith(
-                                        color: const Color(0xff007CFF),
-                                      ),
-                                    ),
-                                    MyTextWidget(
-                                      formatDate(
-                                        DateTime.tryParse(
-                                          state.userConnectedStatuse,
-                                        )!.subtract(
-                                          Duration(minutes: duration),
-                                        ),
-                                      ),
-                                      overflow: TextOverflow.ellipsis,
-                                      style: textTheme.titleMedium?.mq.copyWith(
-                                        color: const Color(0xff007CFF),
-                                      ),
-                                    ),
-                                    MyTextWidget(
-                                      " الساعة ",
-                                      overflow: TextOverflow.ellipsis,
-                                      style: textTheme.titleMedium?.mq.copyWith(
-                                        color: const Color(0xff007CFF),
-                                      ),
-                                    ),
-                                    MyTextWidget(
-                                      HelperFunctions.gettimesInFormat(
-                                        DateTime.tryParse(
-                                          state.userConnectedStatuse,
-                                        )!.subtract(
-                                          Duration(minutes: duration),
-                                        ),
-                                      ),
-                                      overflow: TextOverflow.ellipsis,
-                                      style: textTheme.titleMedium?.mq.copyWith(
-                                        color: const Color(0xff007CFF),
-                                      ),
-                                    ),
-                                  ],
-                                )
-                        : const SizedBox.shrink();
+                // الحضورُ من [ChatPresence]: خريطةٌ بمعرّف الصديق لا نصٌّ
+                // مفردٌ في الحالة — فحضورُ صديقٍ لا يُكتب فوق حضور غيره —
+                // ولا تُخزَّن، فلا يُستعاد «متّصل» قديمٌ مع فتح التطبيق.
+                return ValueListenableBuilder<Map<int, DateTime>>(
+                  valueListenable: ChatPresence.lastSeen,
+                  builder: (context, _, __) {
+                    final DateTime? seen = ChatPresence.of(_friendId);
+                    if (seen == null) return const SizedBox.shrink();
+
+                    // فارقُ ساعة الجهاز يُطرح هنا كما يُضاف عند النشر،
+                    // فيتعادلان.
+                    final DateTime shown = seen.subtract(
+                      Duration(minutes: duration),
+                    );
+                    final TextStyle? style = textTheme.titleMedium?.mq.copyWith(
+                      color: const Color(0xff007CFF),
+                    );
+
+                    // والمقارنةُ على ساعة الخادم كما نُشرت: كان هنا
+                    // `isOnline(seen)` وحدَه، فيقارن منشوراً بساعة الخادم
+                    // بساعة الجهاز — ومَن ساعتُه متأخّرةٌ عشرَ دقائقَ يرى
+                    // أصدقاءه كلَّهم «متّصلين الآن» أبداً.
+                    if (ChatPresence.isOnline(
+                      seen,
+                      now: DateTime.now().toUtc().add(
+                        Duration(minutes: duration),
+                      ),
+                    )) {
+                      return MyTextWidget(
+                        LocaleKeys.online_now.tr(),
+                        overflow: TextOverflow.ellipsis,
+                        style: style,
+                      );
+                    }
+                    return Row(
+                      children: [
+                        MyTextWidget(
+                          '${LocaleKeys.last_seen.tr()} ',
+                          overflow: TextOverflow.ellipsis,
+                          style: style,
+                        ),
+                        MyTextWidget(
+                          formatDate(shown),
+                          overflow: TextOverflow.ellipsis,
+                          style: style,
+                        ),
+                        MyTextWidget(
+                          ' ${LocaleKeys.at_oclock.tr()} ',
+                          overflow: TextOverflow.ellipsis,
+                          style: style,
+                        ),
+                        MyTextWidget(
+                          HelperFunctions.gettimesInFormat(shown),
+                          overflow: TextOverflow.ellipsis,
+                          style: style,
+                        ),
+                      ],
+                    );
                   },
                 );
               }
