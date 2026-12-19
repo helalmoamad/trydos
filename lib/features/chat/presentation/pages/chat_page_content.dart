@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -26,7 +27,8 @@ import '../../../app/my_text_widget.dart';
 import '../../../home/presentation/widgets/sliver_list_seprated.dart';
 import '../manager/chat_bloc.dart';
 import '../manager/chat_state.dart';
-import '../utils/firebase_presence.dart';
+// ناشرُ الحضور القديم وحدَه كان يُستورَد من هنا، وهو معلَّقٌ أدناه.
+// import '../utils/firebase_presence.dart';
 import 'package:trydos/core/utils/last_pages_tracker.dart';
 
 class ChatPageContent extends StatefulWidget {
@@ -39,7 +41,11 @@ class ChatPageContent extends StatefulWidget {
 }
 
 class ChatPageContentState extends State<ChatPageContent> {
-  late Timer timers;
+  /// مؤقّتُ ناشر الحضور القديم — معلَّقٌ أدناه، فلا يُنشأ.
+  ///
+  /// وكان `late Timer`: فـ`timers.cancel()` في [dispose] بلا إسنادٍ يرمي
+  /// `LateInitializationError` عند مغادرة الصفحة.
+  Timer? timers;
   late ChatBloc chatBloc;
   int differencetime = 0;
   @override
@@ -52,25 +58,37 @@ class ChatPageContentState extends State<ChatPageContent> {
     chatBloc = BlocProvider.of<ChatBloc>(context);
     differencetime = GetIt.I<PrefsRepository>().getdurtion ?? 0;
 
-    FirebasePresence.sendUserStatus(
-      DateTime.now().toUtc().add(Duration(minutes: differencetime)).toString(),
-    );
-
-    timers = Timer.periodic(const Duration(minutes: 4), (timer) {
-      FirebasePresence.sendUserStatus(
-        DateTime.now()
-            .toUtc()
-            .add(Duration(minutes: differencetime))
-            .toString(),
-      );
-    });
+    // ناشرُ الحضور القديم — معلَّقٌ لا محذوف، وقد حلّ محلَّه
+    // `FirebasePresence.startPublishingPresence` من `base_page`.
+    //
+    // وثلاثةُ أسبابٍ له:
+    //
+    //   * هذه الصفحةُ تُفكَّك بتبديل التبويب، فيتوقّف النشرُ ويبدو صاحبُه
+    //     غائباً والتطبيقُ مفتوحٌ بين يديه.
+    //   * نبضتُه كلَّ أربع دقائقَ وحدُّ الاتّصال خمسٌ: دقيقةٌ واحدةٌ من
+    //     الهامش، فتأخّرُ نبضةٍ يومض بين «متّصل» و«آخر ظهور».
+    //   * ولا وصيّةَ انقطاعٍ معه، فقتلُ التطبيق يُبقي آخرَ ظهورٍ على آخر
+    //     نبضةٍ نجحت.
+    //
+    // FirebasePresence.sendUserStatus(
+    //   DateTime.now().toUtc().add(Duration(minutes: differencetime)).toString(),
+    // );
+    //
+    // timers = Timer.periodic(const Duration(minutes: 4), (timer) {
+    //   FirebasePresence.sendUserStatus(
+    //     DateTime.now()
+    //         .toUtc()
+    //         .add(Duration(minutes: differencetime))
+    //         .toString(),
+    //   );
+    // });
 
     super.initState();
   }
 
   @override
   void dispose() {
-    timers.cancel();
+    timers?.cancel();
     super.dispose();
   }
   // todo 9/21 unused code
@@ -220,8 +238,16 @@ class ChatPageContentState extends State<ChatPageContent> {
         });
         return SlidableAutoCloseBehavior(
           child: BlocBuilder<AppBloc, AppState>(
+            // كانت المقارنةُ بالطول وحدَه: فتبدّلُ النشاطِ نفسِه — «يكتب…»
+            // تصير «يسجّل مقطعاً صوتيّاً…» — لا يُغيّر عددَ المداخل، فيبقى
+            // الصفُّ على نصِّه الأوّل. وانتهاءُ نشاطٍ مع بدءِ آخرَ في الإطار
+            // نفسِه كذلك.
             buildWhen: (p, c) =>
-                p.pusherActivityIds.length != c.pusherActivityIds.length,
+                !mapEquals(p.pusherActivityIds, c.pusherActivityIds) ||
+                !mapEquals(
+                  p.pusherActivityDescription,
+                  c.pusherActivityDescription,
+                ),
             builder: (context, appState) {
               return SliverMainAxisGroup(
                 slivers: [

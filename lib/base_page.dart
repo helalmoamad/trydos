@@ -1000,6 +1000,22 @@ class _BasePageState extends State<BasePage> with WidgetsBindingObserver {
 
   @override
   Future<void> didChangeAppLifecycleState(AppLifecycleState state) async {
+    // ── الحضور ────────────────────────────────────────────────────────────
+    //
+    // يُنشر من هنا لا من شاشة: الناشرُ كان في `ChatPageContent`، وهي تُفكَّك
+    // بتبديل التبويب — فيتوقّف النشرُ ويبدو صاحبُه غائباً والتطبيقُ مفتوح.
+    //
+    // وعند المغادرة تُنشر نبضةٌ أخيرةٌ كي يكون «آخر ظهور» لحظةَ المغادرة لا
+    // لحظةَ آخرِ نبضةٍ قبلها. ووصيّةُ `onDisconnect` تتكفّل بالقتل المفاجئ.
+    if (prefsRepository.chatToken != null) {
+      if (state == AppLifecycleState.resumed) {
+        FirebasePresence.startPublishingPresence();
+      } else if (state == AppLifecycleState.paused ||
+          state == AppLifecycleState.detached) {
+        FirebasePresence.stopPublishingPresence();
+        FirebasePresence.publishPresence();
+      }
+    }
     if (state == AppLifecycleState.resumed) {
       chatBloc.add(GetDateTimeEvent());
       DealWithMessagesStoredFromBackground();
@@ -1020,6 +1036,7 @@ class _BasePageState extends State<BasePage> with WidgetsBindingObserver {
   void dispose() {
     _logoutTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
+    FirebasePresence.stopPublishingPresence();
     FirebasePresence.disconnect();
     _showSaveCountryButton.dispose();
     _selectedCountryIndex.dispose();
@@ -1535,6 +1552,16 @@ class _BasePageState extends State<BasePage> with WidgetsBindingObserver {
             ...chatState.chats,
             ...chatState.pinnedChats,
           ]);
+          // وصفُّ القائمة يعرض النشاطَ وحدَه — «يكتب…»، «يسجّل مقطعاً
+          // صوتيّاً…» — ولا يعرض «متّصل الآن». فمتابعةُ حضورِ كلّ المحادثات
+          // من هنا اشتراكٌ في Firebase لكلّ صفٍّ لا يقرؤه أحد، ويزيد مع كلّ
+          // صفحةِ ترقيم. والترويسةُ تتابع حضورَ محادثتِها المفتوحة وحدَها:
+          // انظر `_watchFriendPresence` في `single_page_chat.dart`.
+          //
+          // FirebasePresence.watchPresenceOfAll([
+          //   ...chatState.chats,
+          //   ...chatState.pinnedChats,
+          // ]);
         },
         listenWhen: (p, c) =>
             p.getChatsStatus != c.getChatsStatus &&

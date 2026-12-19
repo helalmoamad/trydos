@@ -90,7 +90,14 @@ class AppBloc extends Bloc<AppEvent, AppState> {
   }
 
   _onAddUserToTypingList(AddUserToTypingList event, Emitter<AppState> emit) {
-    if (state.pusherActivityIds.containsKey(event.chatId)) {
+    // كان الشرطُ `containsKey` وحدَه فيخرج: فأوّلُ نشاطٍ في المحادثة يُكتب
+    // **ويُقفل**، وما بعده لا يصل. فمن يكتب ثمّ يُرسل ملفّاً يبقى «يكتب…»
+    // لدى الطرف الآخر إلى أن تُمحى العقدة.
+    //
+    // والمقارنةُ بالوصف لا بالمفتاح: النشاطُ نفسُه مرّتين لا يُعيد البناء —
+    // و`onValue` في Firebase يُعيد إطلاق القيمة نفسِها.
+    if (state.pusherActivityIds[event.chatId] == event.userId &&
+        state.pusherActivityDescription[event.chatId] == event.description) {
       return;
     }
     Map<int, dynamic> pusherActivityIds = Map.of(state.pusherActivityIds);
