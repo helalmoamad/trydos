@@ -2045,16 +2045,40 @@ class ChatBloc extends HydratedBloc<ChatEvent, ChatState> {
       List<Message> messages = [];
       bool fromPinned = false;
       List<Chat> chats;
-      if (state.chats.any((e) => e.id == event.message.channelId)) {
+      final String? channelId = event.message.channelId;
+      final bool inChats = state.chats.any((e) => e.id == channelId);
+      final bool inPinned = state.pinnedChats.any((e) => e.id == channelId);
+
+      // ── رسالةٌ من محادثةٍ ليست في القائمتين ────────────────────────────
+      //
+      // وهي أوّلُ رسالةٍ من محادثةٍ جديدة. وكان يُصطنع لها
+      // `Chat(id: '-1')`، فتُدسُّ في **المثبَّتة** — لأنّ الشرط أدناه يقع في
+      // فرع `else` — بعدّادٍ = 1. فيرتفع عدّادُ أيقونة الدردشة ولا محادثةَ
+      // حقيقيّةً تحته.
+      //
+      // ثمّ يُستبدل `pinnedChats` كاملاً مع أوّل `GetChatsEvent` — وذاك ما
+      // يقع لحظةَ فتح قائمة المحادثات — فتزول الوهميّةُ ويزول الرقمُ معها،
+      // كأنّ المحادثةَ قُرئت وما فُتحت.
+      //
+      // فتُطلب القائمةُ بدلَ الاصطناع: تصل المحادثةُ الحقيقيّةُ بعدّادها من
+      // الخادم، فيصير الرقمُ مسنوداً إلى محادثةٍ تُفتح وتُقرأ — ولا ينقص إلّا
+      // بطلب `watched` لها.
+      if (!inChats && !inPinned) {
+        add(const GetChatsEvent(limit: 10));
+        emit(
+          state.copyWith(receiveMessageStatus: ReceiveMessageStatus.success),
+        );
+        return;
+      }
+
+      if (inChats) {
         chats = List.of(state.chats);
       } else {
         fromPinned = true;
         chats = List.of(state.pinnedChats);
       }
-      Chat chat = chats.firstWhere(
-        (element) => element.id == event.message.channelId,
-        orElse: () => Chat(id: '-1'),
-      );
+      // وهي موجودةٌ قطعاً بعد الفحص أعلاه، فلا حاجة إلى بديلٍ مُصطنَع.
+      Chat chat = chats.firstWhere((element) => element.id == channelId);
       if (chat.messages?.any((element) => element.id == event.message.id) ??
           false) {
         return;
@@ -2126,16 +2150,24 @@ class ChatBloc extends HydratedBloc<ChatEvent, ChatState> {
   ) async {
     bool fromPinned = false;
     List<Chat> chats;
-    if (state.chats.any((e) => e.id == event.channelId)) {
+    final bool inChats = state.chats.any((e) => e.id == event.channelId);
+    final bool inPinned = state.pinnedChats.any((e) => e.id == event.channelId);
+
+    // مكالمةٌ فائتةٌ من محادثةٍ ليست في القائمتين — النسخةُ الثانية من
+    // المحادثة المُصطنَعة في [_onReceiveMessageEvent]، وأثرُها هو هو: عدّادٌ
+    // يرتفع بلا محادثةٍ تحته، ثمّ يزول مع أوّل جلبٍ للقائمة.
+    if (!inChats && !inPinned) {
+      add(const GetChatsEvent(limit: 10));
+      return;
+    }
+
+    if (inChats) {
       chats = List.of(state.chats);
     } else {
       fromPinned = true;
       chats = List.of(state.pinnedChats);
     }
-    Chat chat = chats.firstWhere(
-      (element) => element.id == event.channelId,
-      orElse: () => Chat(id: '-1'),
-    );
+    Chat chat = chats.firstWhere((element) => element.id == event.channelId);
 
     chats.removeWhere((element) => element.id == chat.id);
     chats.insert(
@@ -2366,6 +2398,17 @@ class ChatBloc extends HydratedBloc<ChatEvent, ChatState> {
     );
   }
 
+  /// نسخةٌ من [source] فيها أعضاءُ المحادثة [id] مستبدلون بـ[members].
+  ///
+  /// **في موضعها** — فتغييرُ علامةٍ على عضوٍ ليس سبباً لإعادة ترتيب القائمة.
+  static List<Chat> chatsWithMembers(
+    List<Chat> source,
+    String? id,
+    List<ChannelMember>? members,
+  ) => source
+      .map((Chat e) => e.id == id ? e.copyWith(channelMembers: members) : e)
+      .toList();
+
   FutureOr<void> _onChangeChatPropertyEvent(
     ChangeChatPropertyEvent event,
     Emitter<ChatState> emit,
@@ -2420,12 +2463,19 @@ class ChatBloc extends HydratedBloc<ChatEvent, ChatState> {
         }
         return e;
       }).toList();
-      if (chats.any((e) => e.id == changedChat.id)) {
-        chats.removeWhere((e) => e.id == changedChat.id);
-        chats.insert(0, changedChat.copyWith(channelMembers: members));
+      // **الكتمُ والأرشفةُ لا يُعيدان الترتيب.**
+      //
+      // فهما علامتان على عضو القناة لا غير. وكان هنا حذفٌ وإدراجٌ في الرأس
+      // (`removeWhere` ثمّ `insert(0, …)`)، فتقفز المحادثةُ إلى أعلى القائمة
+      // بمجرّد كتمها — والمستخدمُ لم يطلب نقلَها، بل أن تسكت.
+      //
+      // والتثبيتُ وحدَه يُعيد الترتيب، وله فرعُه أعلاه: فهو ينقل المحادثةَ
+      // بين القائمتين، فلا مفرّ. ومسارُ التراجع أدناه يستبدلها **في موضعها**
+      // أصلاً — فهذا يوافقه.
+      if (chats.any((Chat e) => e.id == changedChat.id)) {
+        chats = chatsWithMembers(chats, changedChat.id, members);
       } else {
-        pinnedChats.removeWhere((e) => e.id == changedChat.id);
-        pinnedChats.insert(0, changedChat.copyWith(channelMembers: members));
+        pinnedChats = chatsWithMembers(pinnedChats, changedChat.id, members);
       }
     }
     emit(
@@ -2467,20 +2517,29 @@ class ChatBloc extends HydratedBloc<ChatEvent, ChatState> {
             pinnedChats = sortChatsByTime(pinnedChats);
           }
         } else {
-          members = changedChat.channelMembers!;
-          members = members.map((e) {
-            if (e.userId == _prefsRepository.myChatId) {
-              return e.copyWith(mute: 1 - e.mute!, archived: 1 - e.archived!);
-            }
-            return e;
-          }).toList();
-          int index;
-          if (chats.any((e) => e.id == changedChat.id)) {
-            index = chats.indexOf(changedChat);
-            chats[index] = changedChat.copyWith(channelMembers: members);
+          // التراجعُ عن كتمٍ أو أرشفةٍ فشلت: تُعاد المحادثةُ كما كانت —
+          // و`changedChat` هي نسختُها **قبل** التغيير، فيكفي وضعُها مكانها.
+          //
+          // وكان هنا قلبٌ للعلامتين (`1 - e.mute!` و`1 - e.archived!`) على
+          // قيمتها **الأصليّة** لا على المعدَّلة، فيُنتج عكسَ المطلوب:
+          // محادثةٌ كانت غيرَ مكتومةٍ تبقى مكتومةً بعد فشل الكتم. وكان يقلب
+          // **كلتيهما** وإن لم يُرسَل إلّا واحدة، فيُفسد الأرشفةَ مع كتمٍ
+          // فاشل.
+          //
+          // و`indexOf(changedChat)` كان يبحث بالتساوي البنيويّ على كائنٍ
+          // تبدّلت نسختُه في القائمة، فيعود `-1` ويرفع الإسنادُ استثناءً.
+          if (chats.any((Chat e) => e.id == changedChat.id)) {
+            chats = chatsWithMembers(
+              chats,
+              changedChat.id,
+              changedChat.channelMembers,
+            );
           } else {
-            index = pinnedChats.indexOf(changedChat);
-            pinnedChats[index] = changedChat.copyWith(channelMembers: members);
+            pinnedChats = chatsWithMembers(
+              pinnedChats,
+              changedChat.id,
+              changedChat.channelMembers,
+            );
           }
         }
         emit(
