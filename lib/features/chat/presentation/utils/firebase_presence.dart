@@ -131,6 +131,7 @@ import 'package:trydos/features/chat/presentation/manager/chat_bloc.dart';
 import 'package:firebase_core/firebase_core.dart';
 import '../../../../service/language_service.dart';
 import '../../data/models/my_chats_response_model.dart';
+import 'package:trydos/features/chat/presentation/manager/chat_event.dart';
 import 'package:trydos/features/chat/presentation/utils/chat_presence.dart';
 
 class FirebasePresence {
@@ -240,6 +241,44 @@ class FirebasePresence {
     await _presenceSubs.remove(friendId)?.cancel();
   }
 
+  /// اشتراكاتُ حضورِ التصميم القديم — انظر [listeningToConnectStatus].
+  static final Map<int, StreamSubscription<DatabaseEvent>> _legacyStatusSubs =
+      <int, StreamSubscription<DatabaseEvent>>{};
+
+  /// متابعةُ الحضور للتصميم القديم — تناديها `single_page_chat_v1`.
+  ///
+  /// وترويسةُ التصميم القديم تقرأ النصَّ المفردَ في الحالة
+  /// (`userConnectedStatuse`) لا خريطةَ [ChatPresence]، فتُغذّى الاثنتان من
+  /// العقدة نفسِها: فالتصميمان يقرآن ما يُنشَر بالعقد نفسِه.
+  ///
+  /// ومستمعُها يُحفَظ هنا: كان `onValue.listen` بلا اشتراكٍ محفوظ، وتُنادى من
+  /// داخل مستمعِ حالةٍ في تلك الشاشة — فمستمعٌ جديدٌ بكلّ نداء، وكلُّهم باقون
+  /// بعد الخروج.
+  static Future<void> listeningToConnectStatus({
+    required String chatId,
+    required int friendId,
+  }) async {
+    if (_legacyStatusSubs.containsKey(friendId)) return;
+    await database.goOnline();
+    _legacyStatusSubs[friendId] = database
+        .ref()
+        .child('ConnectStatus')
+        .child(friendId.toString())
+        .onValue
+        .listen((DatabaseEvent event) {
+          final DateTime? seen = ChatPresence.parse(event.snapshot.value);
+          if (seen != null) ChatPresence.remember(friendId, seen);
+          chatBloc.add(
+            AddUserConntctSatuseEvent(
+              userConnectedStatuse: event.snapshot.exists
+                  ? event.snapshot.value.toString()
+                  : " ",
+              chatId: chatId,
+            ),
+          );
+        });
+  }
+
   /// يتابع حضورَ الطرف الآخر في كلّ محادثةٍ من [chats].
   ///
   /// المُتابَعون سلفاً يُتجاهَلون، والجديدُ وحدَه يُضاف — فلا يتراكم شيء.
@@ -272,6 +311,11 @@ class FirebasePresence {
       await sub.cancel();
     }
     _presenceSubs.clear();
+    for (final StreamSubscription<DatabaseEvent> sub
+        in _legacyStatusSubs.values) {
+      await sub.cancel();
+    }
+    _legacyStatusSubs.clear();
   }
 
   /// يبدأ نشرَ حضوري: مرّةً الآن، ثمّ كلَّ [ChatPresence.heartbeat].
