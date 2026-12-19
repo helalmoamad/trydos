@@ -76,6 +76,7 @@ import '../widgets/chat_v2/voice_message_host.dart';
 import '../widgets/chat_v2/document_message_host.dart';
 import '../widgets/chat_v2/file_location_messages_v2.dart';
 import '../../../app/vedio_player.dart';
+import 'package:trydos/features/chat/presentation/manager/chat_block_status.dart';
 
 class SinglePageChat extends StatefulWidget {
   const SinglePageChat({
@@ -451,6 +452,13 @@ class _SinglePageChatState extends State<SinglePageChat> {
       );
     }
   }
+
+  /// هل حُظر هذا الحوار فيما تحمله [state]؟ — الحكمُ في [isChatBlocked].
+  ///
+  /// وكان هنا بحثٌ مكتوبٌ بيده **بلا حارسٍ في طرفه**: `pinnedChats.firstWhere`
+  /// بلا `orElse` ترفع استثناءً داخل `build` لحوارٍ ليس في القائمتين — وذاك
+  /// حالُ حوارٍ محلّيٍّ لم يؤكّده الخادمُ بعد.
+  bool _isBlockedIn(ChatState state) => isChatBlocked(state, widget.chatId);
 
   @override
   Widget build(BuildContext context) {
@@ -1194,9 +1202,18 @@ class _SinglePageChatState extends State<SinglePageChat> {
                 builder: (context, state) {
                   //                flutterToast.s
                   return BlocBuilder<ChatBloc, ChatState>(
+                    // **الحظرُ يُراقَب مباشرةً، لا بحالة زرّ الحظر.**
+                    //
+                    // فالشرطُ كان `blockOrDeleteBlockUserStatus` وحدَها، وتلك
+                    // لا تتبدّل إلّا حين أحظرُ أنا من هذه الشاشة. أمّا حظرُ
+                    // الطرف الآخر فيصل في `channelMembers` مع ردّ المحادثات
+                    // (أو بعد إشعارٍ يُحدّثها) — فتتبدّل `chats` ولا تتبدّل
+                    // تلك الحالة، فلا يُعاد البناءُ ويبقى حقلُ الكتابة مفتوحاً
+                    // أمام مَن حظرني.
                     buildWhen: (p, c) =>
                         p.blockOrDeleteBlockUserStatus !=
-                        c.blockOrDeleteBlockUserStatus,
+                            c.blockOrDeleteBlockUserStatus ||
+                        _isBlockedIn(p) != _isBlockedIn(c),
                     builder: (context, chatState) {
                       // أثناء البحث يحلّ شريط التنقّل **مكان حقل الكتابة**،
                       // كما في الويب — لا في الترويسة. والترويسة فيها الحقل
@@ -1204,21 +1221,7 @@ class _SinglePageChatState extends State<SinglePageChat> {
                       if (_searchOpen) {
                         return buildSearchNavBar();
                       }
-                      //                flutterToast.s
-                      return (chatState.chats
-                                  .firstWhere(
-                                    (element) =>
-                                        (element.id == widget.chatId ||
-                                        element.localId == widget.chatId),
-                                    orElse: () =>
-                                        chatState.pinnedChats.firstWhere(
-                                          (element) =>
-                                              element.id == widget.chatId,
-                                        ),
-                                  )
-                                  .channelMembers
-                                  ?.any((element) => element.isBlocked == 1) ??
-                              false)
+                      return _isBlockedIn(chatState)
                           ? Container(
                               alignment: Alignment.center,
                               color: const Color.fromARGB(255, 236, 227, 227),
