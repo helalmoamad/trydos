@@ -487,9 +487,12 @@ class ChatBloc extends HydratedBloc<ChatEvent, ChatState> {
 
       // علمٌ صريح: الخادم قد لا يضع `is_archived` في هذا الرد، لكنّ كل ما فيه
       // مؤرشف بحكم الطلب نفسه.
-      final List<Chat> incoming = archived
-          .map((chat) => chat.copyWith(isArchived: 1))
-          .toList();
+      // وعدّادُ غير المقروء المحلّيُّ يبقى إن كان أعلى — كما في تحديث القائمة،
+      // وللسبب نفسِه: انظر [keepLocalUnread].
+      final List<Chat> incoming = keepLocalUnread(
+        archived.map((chat) => chat.copyWith(isArchived: 1)).toList(),
+        <Chat>[...state.chats, ...state.pinnedChats],
+      );
       final Set<String?> incomingIds = incoming.map((e) => e.id).toSet();
 
       // دمج لا استبدال: تُزال النسخ القديمة لنفس المعرّفات ثم تُضاف الواردة،
@@ -592,6 +595,104 @@ class ChatBloc extends HydratedBloc<ChatEvent, ChatState> {
       if ((chat.totalUnreadMessageCount ?? 0) > 0) count++;
     }
     return count;
+  }
+
+  /// نسخةٌ من [incoming] فيها عدّادُ غير المقروء المحلّيُّ متى كان أعلى.
+  ///
+  /// **عدّادُ المحادثة لا ينزل إلّا بفعلٍ صريح:** فتحُها
+  /// (`ReadAllMessagesEvent`)، أو قراءتُها من جهازٍ آخر
+  /// (`WatchedMessageFromPusherEvent` باسمي أنا)، أو تعليمُها مقروءةً.
+  /// وتحديثُ القائمة ليس واحداً منها.
+  ///
+  /// وكان ردُّ `my_channels` يحلّ محلَّ القائمة بعدّاداته كما هي: فرسالةٌ وصلت
+  /// ورفعت العدّادَ محلّيّاً يَمحوها أوّلُ `GetChatsEvent` — وهو ما يُطلَق
+  /// لحظةَ فتح قائمة المحادثات — فتختفي الشارةُ عن الأيقونة ويختفي رقمُ الصفّ،
+  /// كأنّ المحادثةَ قُرئت وما فُتحت. وهذا أصلُ الخلل لا المحادثةُ المُصطنَعة
+  /// وحدَها.
+  ///
+  /// و[known] القائمتان معاً: المحادثةُ تنتقل بين المثبَّتة وغيرها.
+  static List<Chat> keepLocalUnread(List<Chat> incoming, List<Chat> known) {
+    final Map<String, int> local = <String, int>{};
+    for (final Chat chat in known) {
+      final String? id = chat.id;
+      if (id == null) continue;
+      final int count = chat.totalUnreadMessageCount ?? 0;
+      if (count > 0) local[id] = count;
+    }
+    if (local.isEmpty) return incoming;
+    return incoming.map((Chat chat) {
+      final int? mine = local[chat.id];
+      if (mine == null) return chat;
+      final int theirs = chat.totalUnreadMessageCount ?? 0;
+      return theirs >= mine
+          ? chat
+          : chat.copyWith(totalUnreadMessageCount: mine);
+    }).toList();
+  }
+
+  /// المحادثةُ بعد تحديثِ قناةٍ من إشعار: خصائصُ الوارد، وما لا يحمله منها.
+  ///
+  /// `ChannelUpdatedEvent` يحمل **القناة** — أعضاءها واسمها وأعلامها — ولا
+  /// يحمل رسائلَها ولا عدّادَ غير المقروء فيها. وكان الوارد يحلّ محلَّ
+  /// المحادثة كاملةً، فيسقط الاثنان معاً: يختفي رقمُ الصفّ، ويسقط الصفُّ نفسُه
+  /// من العرض — فقائمةُ المحادثات تُخفي ما لا رسالةَ له.
+  ///
+  /// وقاعدةُ العدّاد هي قاعدةُ [keepLocalUnread]: لا ينزل إلّا بقراءةٍ صريحة.
+  static Chat mergeChannelUpdate(Chat local, Chat incoming) {
+    final List<Message>? incomingMessages = incoming.messages;
+    final int incomingUnread = incoming.totalUnreadMessageCount ?? 0;
+    final int localUnread = local.totalUnreadMessageCount ?? 0;
+    return incoming.copyWith(
+      messages: (incomingMessages == null || incomingMessages.isEmpty)
+          ? local.messages
+          : incomingMessages,
+      totalUnreadMessageCount: incomingUnread >= localUnread
+          ? incoming.totalUnreadMessageCount
+          : localUnread,
+      localId: incoming.localId ?? local.localId,
+    );
+  }
+
+  /// آخرُ لحظةٍ في المحادثة، أو `null` إن لم تحمل رسالةً مؤرَّخة.
+  static DateTime? lastMessageAt(Chat chat) {
+    final List<Message>? messages = chat.messages;
+    if (messages == null || messages.isEmpty) return null;
+    DateTime? newest;
+    for (final Message message in messages) {
+      final DateTime? at = message.createdAt;
+      if (at == null) continue;
+      if (newest == null || at.isAfter(newest)) newest = at;
+    }
+    return newest;
+  }
+
+  /// [source] مرتَّبةً بالأحدثِ رسالةً أوّلاً.
+  ///
+  /// ترتيبُ القائمة **عندنا** لا عند الخادم: الصفُّ الذي وصلته رسالةٌ الآن
+  /// يُدرَج في الرأس محلّيّاً، ثمّ كان أوّلُ تحديثٍ يستبدل القائمة بترتيب الردّ
+  /// فيعود الصفُّ إلى موضعه القديم — فتبدو الرسالةُ الجديدةُ وكأنّها لم تصل.
+  ///
+  /// ومَن لا رسالةَ له في الذيل: قائمةُ المحادثات تُخفيه أصلاً، فلا يصحّ أن
+  /// يتصدّر.
+  ///
+  /// والمتساويان يبقيان بترتيبهما الوارد: `List.sort` غيرُ مستقرّ، فبلا
+  /// المقارنة بالموضع تتبادل محادثتان بالثانية نفسِها مكانَيهما مع كلّ تحديث.
+  static List<Chat> newestFirst(List<Chat> source) {
+    final List<MapEntry<int, Chat>> indexed = source.asMap().entries.toList();
+    indexed.sort((MapEntry<int, Chat> a, MapEntry<int, Chat> b) {
+      final DateTime? x = lastMessageAt(a.value);
+      final DateTime? y = lastMessageAt(b.value);
+      if (x != null && y != null) {
+        final int byTime = y.compareTo(x);
+        if (byTime != 0) return byTime;
+      } else if (x == null && y != null) {
+        return 1;
+      } else if (x != null && y == null) {
+        return -1;
+      }
+      return a.key.compareTo(b.key);
+    });
+    return indexed.map((MapEntry<int, Chat> e) => e.value).toList();
   }
 
   /// يستبدل وسوم رسالة داخل قناتها بالقائمة التي أعادها الخادم.
@@ -1584,6 +1685,19 @@ class ChatBloc extends HydratedBloc<ChatEvent, ChatState> {
             );
             newPinnedChats = List.of(r.data?.pinnedChats ?? []);
           }
+
+          // ما نعرفه محلّيّاً عن غير المقروء يبقى، وترتيبُ القائمة ترتيبُنا.
+          //
+          // انظر [keepLocalUnread] و[newestFirst]: الأوّلُ يمنع التحديثَ من
+          // تصفير عدّادٍ لم يُقرأ، والثاني يُبقي مَن وصلته رسالةٌ في الرأس.
+          final List<Chat> knownBefore = <Chat>[
+            ...state.chats,
+            ...state.pinnedChats,
+          ];
+          newChats = newestFirst(keepLocalUnread(newChats, knownBefore));
+          newPinnedChats = newestFirst(
+            keepLocalUnread(newPinnedChats, knownBefore),
+          );
 
           emit(
             state.copyWith(
@@ -2583,26 +2697,16 @@ class ChatBloc extends HydratedBloc<ChatEvent, ChatState> {
     return chats;
   }
 
-  List<Chat> sortChatsByTime(List<Chat> unSortedChats) {
-    if (unSortedChats.length == 1) {
-      return unSortedChats;
-    }
-    unSortedChats.sort((a, b) {
-      if ((a.messages?.isEmpty ?? true) && (b.messages?.isEmpty ?? true)) {
-        return 0;
-      }
-      if (a.messages?.isEmpty ?? true) {
-        return 1; // a < b
-      }
-      if (b.messages?.isEmpty ?? true) {
-        return -1;
-      }
-      return b.messages!.first.createdAt!.compareTo(
-        a.messages!.first.createdAt!,
-      );
-    });
-    return unSortedChats.reversed.toList();
-  }
+  /// ترتيبُ قائمةٍ بالأحدثِ أوّلاً — هو [newestFirst] نفسُه.
+  ///
+  /// وكانت تُرتّب تنازليّاً ثمّ تُعيد `reversed`: فالناتجُ **تصاعديٌّ** —
+  /// الأقدمُ في الرأس. ويُنادى من مسار التثبيت ومن دمج المؤرشفة، فكانت
+  /// المثبَّتةُ معروضةً بالمقلوب.
+  ///
+  /// وكانت `messages!.first.createdAt!` ترفع استثناءً **داخل المقارنة** على
+  /// رسالةٍ بلا تاريخ.
+  List<Chat> sortChatsByTime(List<Chat> unSortedChats) =>
+      newestFirst(unSortedChats);
 
   FutureOr<void> _onReceiveMessageFromPusherEvent(
     ReceiveMessageFromPusherEvent event,
@@ -3470,17 +3574,18 @@ class ChatBloc extends HydratedBloc<ChatEvent, ChatState> {
     UpdateChannelObjectFromNotificationEvent event,
     Emitter<ChatState> emit,
   ) {
+    // دمجٌ لا استبدال — انظر [mergeChannelUpdate].
     emit(
       state.copyWith(
         chats: state.chats.map((element) {
           if (element.id == event.chat.id) {
-            return event.chat;
+            return mergeChannelUpdate(element, event.chat);
           }
           return element;
         }).toList(),
         pinnedChats: state.pinnedChats.map((element) {
           if (element.id == event.chat.id) {
-            return event.chat;
+            return mergeChannelUpdate(element, event.chat);
           }
           return element;
         }).toList(),
