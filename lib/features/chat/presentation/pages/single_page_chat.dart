@@ -2856,6 +2856,22 @@ class _SinglePageChatState extends State<SinglePageChat> {
     // فارق التوقيت المخزَّن — كان متغيّراً محلّياً في `build`، ويقرؤه حساب
     // «آخر ظهور» أدناه.
     final int duration = GetIt.I<PrefsRepository>().getdurtion ?? 0;
+    // صندوقُ سطرٍ **مضبوط** لا ارتفاعَ الخطّ الطبيعيّ.
+    //
+    // الترويسةُ خمسون بالملفّ (`kHeaderHeight`)، ويأخذ الاسمُ منها خمسةَ عشرَ
+    // هامشاً فوقه (`textTop(31, 16)`) وعشرين صندوقَ سطرِه
+    // (`lineBox(16)`) — فيبقى لسطر الحالة خمسةَ عشرَ بالضبط. وصندوقُ سطرِ
+    // Quicksand الطبيعيُّ عند 12 هو 15.415، فيفيض 0.415 — وهو الرقمُ الذي
+    // أبلغ عنه الجهاز حرفاً بحرف.
+    //
+    // و`lineBox(12) = 15` هو مقاسُ الملفّ نفسِه لهذا الحجم، فيتّسع تماماً
+    // ويضع خطَّ الأساس حيث يضعه التصميم. و`even` شرطٌ معه: بدونها ينزلق
+    // الأساس داخل الصندوق.
+    final TextStyle? statusStyle = textTheme.titleMedium?.mq.copyWith(
+      color: const Color(0xff007CFF),
+      height: ContactDesign.lineBox(12) / 12,
+      leadingDistribution: TextLeadingDistribution.even,
+    );
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -2868,9 +2884,8 @@ class _SinglePageChatState extends State<SinglePageChat> {
                   state.pusherActivityDescription[int.parse(widget.chatId)]
                       .toString(),
                   overflow: TextOverflow.ellipsis,
-                  style: textTheme.titleMedium?.mq.copyWith(
-                    color: const Color(0xff007CFF),
-                  ),
+                  maxLines: 1,
+                  style: statusStyle,
                 );
               } else {
                 // الحضورُ من [ChatPresence]: خريطةٌ بمعرّف الصديق لا نصٌّ
@@ -2887,9 +2902,7 @@ class _SinglePageChatState extends State<SinglePageChat> {
                     final DateTime shown = seen.subtract(
                       Duration(minutes: duration),
                     );
-                    final TextStyle? style = textTheme.titleMedium?.mq.copyWith(
-                      color: const Color(0xff007CFF),
-                    );
+                    final TextStyle? style = statusStyle;
 
                     // والمقارنةُ على ساعة الخادم كما نُشرت: كان هنا
                     // `isOnline(seen)` وحدَه، فيقارن منشوراً بساعة الخادم
@@ -2904,32 +2917,22 @@ class _SinglePageChatState extends State<SinglePageChat> {
                       return MyTextWidget(
                         LocaleKeys.online_now.tr(),
                         overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
                         style: style,
                       );
                     }
-                    return Row(
-                      children: [
-                        MyTextWidget(
-                          '${LocaleKeys.last_seen.tr()} ',
-                          overflow: TextOverflow.ellipsis,
-                          style: style,
-                        ),
-                        MyTextWidget(
-                          formatDate(shown),
-                          overflow: TextOverflow.ellipsis,
-                          style: style,
-                        ),
-                        MyTextWidget(
-                          ' ${LocaleKeys.at_oclock.tr()} ',
-                          overflow: TextOverflow.ellipsis,
-                          style: style,
-                        ),
-                        MyTextWidget(
-                          HelperFunctions.gettimesInFormat(shown),
-                          overflow: TextOverflow.ellipsis,
-                          style: style,
-                        ),
-                      ],
+                    // نصٌّ واحدٌ لا أربعةٌ في `Row`.
+                    //
+                    // الأربعةُ كانت بأسلوبٍ واحد، وفي `Row` بلا `Flexible`:
+                    // فـ`ellipsis` لا تعمل — لا حدَّ لعرضها تقصُّ عنده — واسمٌ
+                    // طويلٌ مع تاريخٍ يفيض **عرضاً** بلا قصّ.
+                    return MyTextWidget(
+                      '${LocaleKeys.last_seen.tr()} ${formatDate(shown)}'
+                      ' ${LocaleKeys.at_oclock.tr()} '
+                      '${HelperFunctions.gettimesInFormat(shown)}',
+                      overflow: TextOverflow.ellipsis,
+                      maxLines: 1,
+                      style: style,
                     );
                   },
                 );
