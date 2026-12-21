@@ -50,6 +50,49 @@ class NotificationProcess {
     }
   }
 
+  /// هل سُجّل مستمعُ تجديد الرمز؟ — مرّةً واحدةً في عمر التطبيق.
+  static bool _refreshBound = false;
+
+  /// رمزُ الإشعارات، أو `null` إن تعذّر — **ولا يرمي**.
+  ///
+  /// `getToken()` تطلب من خدمة Firebase Installations أن تُسجّل هذا التنصيب
+  /// وتمنحه رمزَ تحقّق، ثمّ تطلب به رمزَ FCM. فتفشل لأسبابٍ خارج التطبيق كلِّها:
+  /// `FIS_AUTH_ERROR` إن رفضت الخدمةُ بيانات `google-services.json`، وانقطاعُ
+  /// شبكةٍ، وغيابُ خدمات Google Play على الجهاز.
+  ///
+  /// وكانت تُنادى عاريةً في تسعة مواضع:
+  ///
+  ///   * في `main.dart` بلا `await` — فالاستثناءُ غيرُ ملتقَطٍ أصلاً، وهو ما
+  ///     يظهر في السجلّ `Unhandled Exception`.
+  ///   * و**داخل مسار الدخول** بـ`await` (`auth_bloc` و`home_bloc`): فالخادمُ
+  ///     يقبل الدخولَ ثمّ يسقط ما بعده — لا `LoginToChatEvent` ولا حفظَ
+  ///     بيانات — لأنّ رمزَ إشعارٍ لم يُمنح. والإشعاراتُ خدمةٌ جانبيّة، لا شرطٌ
+  ///     للدخول.
+  ///
+  /// والرمزُ يصل لاحقاً بلا إعادة تشغيل: `onTokenRefresh` يُطلق ما إن تتعافَ
+  /// الخدمة، فيُخزَّن ويُرسَل حينها.
+  Future<String?> _tokenOrNull() async {
+    try {
+      return await FirebaseMessaging.instance.getToken();
+    } catch (error) {
+      devLog('fcm token unavailable', error);
+      _bindTokenRefresh();
+      return null;
+    }
+  }
+
+  /// يلتقط الرمزَ متى منحته الخدمةُ بعد فشلٍ سابق.
+  void _bindTokenRefresh() {
+    if (_refreshBound) return;
+    _refreshBound = true;
+    FirebaseMessaging.instance.onTokenRefresh.listen((String token) {
+      if (token.length <= 6) return;
+      myFcmToken = token;
+      GetIt.I<PrefsRepository>().addFcmToken(token);
+      fcmToken(null, null, null, null);
+    }, onError: (Object error) => devLog('fcm token refresh failed', error));
+  }
+
   Future fcmToken(
     String? mobilePhone,
     String? name,
@@ -60,10 +103,10 @@ class NotificationProcess {
       if (GetIt.I<PrefsRepository>().getFcmTokens[0].length > 6) {
         myFcmToken = GetIt.I<PrefsRepository>().getFcmTokens[0];
       } else {
-        myFcmToken = await FirebaseMessaging.instance.getToken();
+        myFcmToken = await _tokenOrNull();
       }
     } else {
-      myFcmToken = await FirebaseMessaging.instance.getToken();
+      myFcmToken = await _tokenOrNull();
     }
 
     if (otpIdToken != null) {
