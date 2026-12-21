@@ -53,6 +53,13 @@ class NotificationProcess {
   /// هل سُجّل مستمعُ تجديد الرمز؟ — مرّةً واحدةً في عمر التطبيق.
   static bool _refreshBound = false;
 
+  /// طلبُ تسجيلٍ في الدردشة ينتظر رمزاً: `[هاتف، اسم، معرّف، رمز OTP]`.
+  ///
+  /// التسجيلُ **رهنُ نجاح FCM**: الخادمُ يخزّن الرمزَ مع الحساب، فحسابٌ
+  /// سُجّل برمزٍ فارغٍ حسابٌ لا تصله إشعارات — ولا شيءَ يُعيد إرساله بعدها.
+  /// فيُؤجَّل الطلبُ ولا يُلغى.
+  static List<String?>? _pendingChatLogin;
+
   /// رمزُ الإشعارات، أو `null` إن تعذّر — **ولا يرمي**.
   ///
   /// `getToken()` تطلب من خدمة Firebase Installations أن تُسجّل هذا التنصيب
@@ -65,23 +72,26 @@ class NotificationProcess {
   ///   * في `main.dart` بلا `await` — فالاستثناءُ غيرُ ملتقَطٍ أصلاً، وهو ما
   ///     يظهر في السجلّ `Unhandled Exception`.
   ///   * و**داخل مسار الدخول** بـ`await` (`auth_bloc` و`home_bloc`): فالخادمُ
-  ///     يقبل الدخولَ ثمّ يسقط ما بعده — لا `LoginToChatEvent` ولا حفظَ
-  ///     بيانات — لأنّ رمزَ إشعارٍ لم يُمنح. والإشعاراتُ خدمةٌ جانبيّة، لا شرطٌ
-  ///     للدخول.
+  ///     يقبل الدخولَ ثمّ يسقط ما بعده بالاستثناء — ولا يُحفظ شيء.
   ///
-  /// والرمزُ يصل لاحقاً بلا إعادة تشغيل: `onTokenRefresh` يُطلق ما إن تتعافَ
-  /// الخدمة، فيُخزَّن ويُرسَل حينها.
+  /// والفشلُ يصير `null` هنا، ويُقرَّر أثرُه حيث يُعرَف: التسجيلُ في الدردشة
+  /// يُؤجَّل ([_pendingChatLogin])، وما سواه يُتخطّى. والرمزُ يصل لاحقاً بلا
+  /// إعادة تشغيل: `onTokenRefresh` يُطلق متى منحته الخدمة.
   Future<String?> _tokenOrNull() async {
     try {
       return await FirebaseMessaging.instance.getToken();
     } catch (error) {
       devLog('fcm token unavailable', error);
-      _bindTokenRefresh();
       return null;
     }
   }
 
-  /// يلتقط الرمزَ متى منحته الخدمةُ بعد فشلٍ سابق.
+  /// يلتقط الرمزَ متى منحته الخدمةُ — بعد فشلٍ سابق، أو عند تجديده.
+  ///
+  /// ولم يكن له مستمعٌ في المشروع كلِّه. والرمزُ يتبدّل من تلقاء نفسه: تحديثُ
+  /// خدمات Google Play، واستعادةُ نسخةٍ احتياطيّةٍ على جهازٍ آخر، ومسحُ بيانات
+  /// التطبيق. فيبقى عند الخادم رمزٌ ميّتٌ — **فتتوقّف الإشعاراتُ تماماً وفجأةً
+  /// وبلا خطأٍ يظهر في السجلّ**، إذ لا شيءَ يُرسل الرمزَ الجديد.
   void _bindTokenRefresh() {
     if (_refreshBound) return;
     _refreshBound = true;
@@ -89,7 +99,10 @@ class NotificationProcess {
       if (token.length <= 6) return;
       myFcmToken = token;
       GetIt.I<PrefsRepository>().addFcmToken(token);
-      fcmToken(null, null, null, null);
+      // وطلبُ التسجيل المؤجَّلُ يُستأنف بالرمز الذي وصل.
+      final List<String?>? pending = _pendingChatLogin;
+      _pendingChatLogin = null;
+      fcmToken(pending?[0], pending?[1], pending?[2], pending?[3]);
     }, onError: (Object error) => devLog('fcm token refresh failed', error));
   }
 
@@ -99,6 +112,9 @@ class NotificationProcess {
     String? originalUserId,
     String? otpIdToken,
   ) async {
+    // ويُتابَع التجديدُ دائماً لا عند الفشل وحدَه — انظر [_bindTokenRefresh].
+    _bindTokenRefresh();
+
     if (GetIt.I<PrefsRepository>().getFcmTokens.length > 0) {
       if (GetIt.I<PrefsRepository>().getFcmTokens[0].length > 6) {
         myFcmToken = GetIt.I<PrefsRepository>().getFcmTokens[0];
@@ -110,9 +126,24 @@ class NotificationProcess {
     }
 
     if (otpIdToken != null) {
+      final String? token = myFcmToken;
+      // **التسجيلُ في الدردشة رهنُ نجاح FCM** — انظر [_pendingChatLogin].
+      //
+      // وكان هنا `fcmToken: myFcmToken ?? ""`: فيُسجَّل الحسابُ برمزٍ فارغٍ
+      // متى تعذّر الرمز.
+      if (token == null || token.length <= 6) {
+        _pendingChatLogin = <String?>[
+          mobilePhone,
+          name,
+          originalUserId,
+          otpIdToken,
+        ];
+        devLog('chat login deferred: no fcm token yet');
+        return;
+      }
       GetIt.I<AuthBloc>().add(
         LoginToChatEvent(
-          fcmToken: myFcmToken ?? "",
+          fcmToken: token,
           mobilePhone: mobilePhone,
           name: name,
           originalUserId: originalUserId,
