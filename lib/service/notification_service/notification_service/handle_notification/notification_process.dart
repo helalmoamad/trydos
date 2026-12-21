@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:firebase_core/firebase_core.dart';
@@ -75,15 +76,74 @@ class NotificationProcess {
   ///     يقبل الدخولَ ثمّ يسقط ما بعده بالاستثناء — ولا يُحفظ شيء.
   ///
   /// والفشلُ يصير `null` هنا، ويُقرَّر أثرُه حيث يُعرَف: التسجيلُ في الدردشة
-  /// يُؤجَّل ([_pendingChatLogin])، وما سواه يُتخطّى. والرمزُ يصل لاحقاً بلا
-  /// إعادة تشغيل: `onTokenRefresh` يُطلق متى منحته الخدمة.
+  /// يُؤجَّل ([_pendingChatLogin])، وما سواه يُتخطّى. ثمّ تُعاد المحاولةُ في
+  /// الخلفيّة ([_scheduleRetry])، ويصل الرمزُ كذلك بتجديده
+  /// ([_bindTokenRefresh]) — وكلاهما بلا إعادة تشغيل.
+  ///
+  /// والمنادي لا ينتظر إلّا محاولةً واحدة: تسعةُ مواضعَ تناديها، وبعضها في
+  /// مسار الدخول.
   Future<String?> _tokenOrNull() async {
     try {
-      return await FirebaseMessaging.instance.getToken();
+      final String? token = await FirebaseMessaging.instance.getToken();
+      if (token != null && token.length > 6) return token;
+      devLog('fcm token came back empty');
     } catch (error) {
       devLog('fcm token unavailable', error);
-      return null;
     }
+    _scheduleRetry();
+    return null;
+  }
+
+  /// هل تجري محاولاتُ الخلفيّة الآن؟
+  static bool _retrying = false;
+
+  /// فواصلُ إعادة المحاولة — تصاعديّةٌ ومحدودةُ العدد.
+  ///
+  /// فعطبُ الخدمةِ ضربان: عارضٌ يزول في ثوانٍ (شبكةٌ منقطعة، تعثّرُ Firebase
+  /// Installations)، ودائمٌ لا تُصلحه محاولة (مفتاحٌ مرفوض، إعدادٌ خاطئ).
+  /// فثلاثُ محاولاتٍ تكفي الأوّلَ ولا تدور بلا نهايةٍ على الثاني.
+  static const List<Duration> _retryWaits = <Duration>[
+    Duration(seconds: 2),
+    Duration(seconds: 8),
+    Duration(seconds: 30),
+  ];
+
+  /// يُعيد المحاولةَ في الخلفيّة بعد فشل.
+  ///
+  /// وبلا هذا يبقى الجهازُ بلا رمزٍ **إلى أن يُعاد تشغيل التطبيق**: عطبٌ عارضٌ
+  /// لحظةَ الإقلاع يعني جلسةً كاملةً بلا إشعارات. وهو ألزمُ بعد أن صار التسجيلُ
+  /// في الدردشة رهنَ الرمز، فالطلبُ المؤجَّل ينتظره.
+  void _scheduleRetry() {
+    if (_retrying) return;
+    _retrying = true;
+    unawaited(_retryUntilToken());
+  }
+
+  Future<void> _retryUntilToken() async {
+    for (final Duration wait in _retryWaits) {
+      await Future<void>.delayed(wait);
+      try {
+        final String? token = await FirebaseMessaging.instance.getToken();
+        if (token != null && token.length > 6) {
+          _retrying = false;
+          _adoptToken(token);
+          return;
+        }
+      } catch (error) {
+        devLog('fcm token retry failed', error);
+      }
+    }
+    _retrying = false;
+    devLog('fcm token still unavailable after ${_retryWaits.length} retries');
+  }
+
+  /// يعتمد رمزاً وصل متأخّراً: يُخزَّن، ويُستأنف به ما كان ينتظره.
+  void _adoptToken(String token) {
+    myFcmToken = token;
+    GetIt.I<PrefsRepository>().addFcmToken(token);
+    final List<String?>? pending = _pendingChatLogin;
+    _pendingChatLogin = null;
+    fcmToken(pending?[0], pending?[1], pending?[2], pending?[3]);
   }
 
   /// يلتقط الرمزَ متى منحته الخدمةُ — بعد فشلٍ سابق، أو عند تجديده.
@@ -97,12 +157,8 @@ class NotificationProcess {
     _refreshBound = true;
     FirebaseMessaging.instance.onTokenRefresh.listen((String token) {
       if (token.length <= 6) return;
-      myFcmToken = token;
-      GetIt.I<PrefsRepository>().addFcmToken(token);
-      // وطلبُ التسجيل المؤجَّلُ يُستأنف بالرمز الذي وصل.
-      final List<String?>? pending = _pendingChatLogin;
-      _pendingChatLogin = null;
-      fcmToken(pending?[0], pending?[1], pending?[2], pending?[3]);
+      // ويُستأنف به طلبُ التسجيل المؤجَّل — انظر [_adoptToken].
+      _adoptToken(token);
     }, onError: (Object error) => devLog('fcm token refresh failed', error));
   }
 
