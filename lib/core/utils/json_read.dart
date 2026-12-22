@@ -18,11 +18,20 @@ library;
 ///
 /// `2` و`2.0` و`"2"` و`"2.0"` كلُّها 2 — و`int.tryParse('2.0')` وحدَه يعود
 /// `null`، فيُقرأ عشريّاً أوّلاً ثمّ يُقتطع.
+///
+/// والمنطقيُّ عددٌ كذلك: `true` واحدٌ و`false` صفر. فحقولُ الأعلام عندنا
+/// أعدادٌ (`is_blocked` و`mute` و`pin`)، وخادمٌ يرسل أحدَها منطقيّاً يوماً
+/// كان يُقرأ `null` — أي **«غيرُ محظور» عن محظور**، وهو خطأٌ صامتٌ أسوأُ من
+/// الاستثناء.
 int? jsonInt(dynamic value) {
   if (value == null) return null;
   if (value is int) return value;
+  if (value is bool) return value ? 1 : 0;
   if (value is num) return value.toInt();
-  return double.tryParse(value.toString().trim())?.toInt();
+  final String text = value.toString().trim();
+  if (text == 'true') return 1;
+  if (text == 'false') return 0;
+  return double.tryParse(text)?.toInt();
 }
 
 /// عددٌ عشريٌّ من أيّ شكلٍ يحمل عدداً.

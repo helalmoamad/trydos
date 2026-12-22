@@ -132,6 +132,17 @@ class GetChatsEvent extends ChatEvent {
   final int? limit;
   final bool? getWithPagination;
   final int? messagesLimit;
+
+  /// تحديثٌ **لا يجوز إسقاطه** — يُطلب لأنّ شيئاً تبدّل عند الخادم.
+  ///
+  /// ولجلب المحادثات حارسان يُسقطان الطلبَ في حالتين: أن يكون جلبٌ آخرُ
+  /// جارياً، وأن تكون رسالةٌ تُرسَل أو تَرِد فيُهمَل الردُّ كلُّه. وهما
+  /// مقبولان لتحديثٍ دوريٍّ يُعوَّض بما بعده، ولا يصحّان لحدثٍ يحمل خبراً لا
+  /// يأتي غيرُه — كتبدّل عضويّة قناة (حظرٌ أو فكُّه).
+  ///
+  /// فمع [forced] لا يُهمَل الردّ، والجلبُ الجاري يُتبَع بآخرَ بعده.
+  final bool forced;
+
   const GetChatsEvent({
     this.chatToNavigateFromTerminated,
     this.timeStamp,
@@ -139,6 +150,7 @@ class GetChatsEvent extends ChatEvent {
     this.getWithPagination,
     this.limit,
     this.messagesLimit,
+    this.forced = false,
   });
   @override
   // TODO: implement props

@@ -350,6 +350,16 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
       GetIt.I<PrefsRepository>().setRemovedChatFromBackground(
         data['channel_id'].toString(),
       );
+    } else if (remoteMessage['type'] == 'ChannelMembershipChangedEvent') {
+      // إشعارٌ صامت: حظرٌ وقع أو فُكّ. **لا يُعرض منه شيء**، ولا يُحفظ منه
+      // شيء: حمولتُه فارغةٌ (`"data": "{}"`) عن قصد، والخبرُ كلُّه أنّ شيئاً
+      // تبدّل. فتُقرأ العضويّاتُ من الخادم عند أوّل عودةٍ إلى الواجهة —
+      // `refreshChannelMemberships` في `base_page`.
+      //
+      // وفرعٌ صريحٌ له وإن كان `else` الأخيرُ يخرج عند غياب `message`: ذاك
+      // خروجٌ بالمصادفة، وإضافةُ الخادمِ حقلاً إلى الحمولة يوماً تُسقطه في
+      // مسار الرسائل فيظهر إشعارٌ لا يجوز ظهوره.
+      return;
     } else {
       if (remoteMessage['message'] == null) return;
       Message myMessage = Message.fromJson(remoteMessage['message']);
