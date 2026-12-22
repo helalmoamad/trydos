@@ -29,6 +29,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:trydos/common/constant/design/constant_design.dart';
 import 'package:trydos/config/theme/app_theme.dart';
 import 'package:trydos/demo/demo_screens/demo_chat_list_screen.dart';
+import 'package:trydos/demo/demo_screens/demo_conversation_screen.dart';
 
 /// شاشاتُ الديمو وعناوينُها — مرآةُ `DEMO_SCREENS` في `demoRoutes.ts`.
 ///
@@ -94,6 +95,9 @@ class _DemoHomeState extends State<DemoHome> {
   Widget build(BuildContext context) {
     return switch (_screen) {
       DemoScreen.chat => DemoChatListScreen(onOpenConversation: _go),
+      DemoScreen.chatConversation => DemoConversationScreen(
+        onBack: () => _go(DemoScreen.chat),
+      ),
       // الشاشاتُ التاليةُ تُضاف واحدةً واحدةً بترتيب `DEMO_SCREENS`.
       _ => _DemoNotYet(screen: _screen, onBack: () => _go(DemoScreen.chat)),
     };
