@@ -28,6 +28,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:trydos/common/constant/design/constant_design.dart';
 import 'package:trydos/config/theme/app_theme.dart';
+import 'package:trydos/demo/demo_screens/demo_auth_screen.dart';
 import 'package:trydos/demo/demo_screens/demo_chat_list_screen.dart';
 import 'package:trydos/demo/demo_screens/demo_conversation_screen.dart';
 import 'package:trydos/demo/demo_screens/demo_profile_screens.dart';
@@ -91,6 +92,13 @@ class DemoHome extends StatefulWidget {
 class _DemoHomeState extends State<DemoHome> {
   DemoScreen _screen = DemoScreen.chat;
 
+  /// يبدأ الديمو بتسجيل الدخول ثمّ يدخل التطبيق — كما يفعل ديمو الويب
+  /// (`feat(demo): open on the login, then the country picker, then the page`).
+  ///
+  /// فيرى الأدمنُ التسلسلَ من أوّله: المعاينةُ السريعة، ومنتقي الدولة،
+  /// و«ابدأ»، والشروط، والهاتف، والرمز، والنجاح — ثمّ التطبيق.
+  bool _inAuth = true;
+
   void _go(DemoScreen next) => setState(() => _screen = next);
 
   /// خانةُ الشريط السفليّ التي تخصّ الشاشةَ الحاليّة، أو `null` لشاشةٍ تحته.
@@ -104,6 +112,10 @@ class _DemoHomeState extends State<DemoHome> {
 
   @override
   Widget build(BuildContext context) {
+    // تسجيلُ الدخول يملأ الشاشة: لا شريطَ سفليَّ تحته، كما في التطبيق.
+    if (_inAuth) {
+      return DemoAuthScreen(onFinished: () => setState(() => _inAuth = false));
+    }
     return Scaffold(
       backgroundColor: Colors.white,
       extendBody: true,
