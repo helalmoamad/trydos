@@ -250,6 +250,10 @@ flutter:
     - assets/svg/demo_v2/
     # صورُ طرق الإيداع ومحافظ العملات الرقميّة، منقولةٌ من مشروع الويب.
     - assets/images/wallet_v2/
+    # عيّنةُ نسخة الديمو — صورُ ألواح XD نفسُها، منقولةً من
+    # `web_design/public/assets/demo/` كما هي. لا يقرؤها التطبيقُ الحقيقيّ:
+    # مدخلُها `lib/main_demo.dart` وحدَه.
+    - assets/demo/chat/
     - .env
 
   # An image asset can refer to one or more resolution-specific "variants", see

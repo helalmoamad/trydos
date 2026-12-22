@@ -1,0 +1,129 @@
+/// قشرةُ نسخة الديمو — تصميمٌ بلا باك.
+///
+/// ## ما هي
+///
+/// نسخةٌ يراها الأدمنُ ليعتمد التصميم: ألواحُ XD نفسُها بصورها وأيقوناتها
+/// ونصوصها وحركاتها، والمحتوى عيّنةٌ ثابتةٌ منقولةٌ من ديمو الويب
+/// (`web_design/components/DemoApp/`).
+///
+/// ## لماذا مدخلٌ منفصل
+///
+/// تُشغَّل من `lib/main_demo.dart` لا من `lib/main.dart`. فلا تمرّ بـ
+/// `configureDependencies()` ولا بـ`dotenv` ولا بـ`HydratedStorage`: **لا
+/// `Dio` يُبنى، ولا بلوك، ولا رمزَ دخولٍ يُقرأ**. فالطلبُ إلى الخادم ممتنعٌ
+/// بالبناء لا بالاتّفاق — ولا يحتاج الأمرُ رايةً يسهو عنها أحد.
+///
+/// ## ولماذا لا تُعاد كتابةُ شاشة
+///
+/// الشاشاتُ هنا تُركّب **ودجاتِ التصميم نفسَها** التي يستعملها التطبيق
+/// الحقيقيّ — `ChatRowFaceV2` و`ConversationHeader` وأخواتُها، وهي ٧١ من ٧٤
+/// ملفّاً لا تعرف بلوكاً. فالفرقُ بين النسختين حاوٍ رفيعٌ فوق الودجت: هنا
+/// ثابتٌ، وهناك حالةُ بلوك.
+///
+/// ولهذا يومَ يُعتمد التصميمُ ويُربط قسمٌ بالخادم لا يُرمى سطرُ تصميمٍ واحد:
+/// يُكتب فوقه حاوٍ ثانٍ، كما كُتب `chat_card.dart` فوق `ChatRowFaceV2`.
+library;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:trydos/common/constant/design/constant_design.dart';
+import 'package:trydos/config/theme/app_theme.dart';
+import 'package:trydos/demo/demo_screens/demo_chat_list_screen.dart';
+
+/// شاشاتُ الديمو وعناوينُها — مرآةُ `DEMO_SCREENS` في `demoRoutes.ts`.
+///
+/// والجدولُ هو مصدرُ التنقّل كما في الويب: القشرةُ ترسم الشاشةَ من هنا، لا
+/// من ملفّ مسارٍ لكلٍّ منها.
+enum DemoScreen {
+  chat('chat'),
+  chatConversation('chat/conversation'),
+  chatContact('chat/contact'),
+  chatCall('chat/call'),
+  settings('settings'),
+  settingsPhoto('settings/photo'),
+  settingsClientId('settings/client-id'),
+  settingsProfile('settings/profile'),
+  settingsProfileClientInfo('settings/profile/client-info'),
+  settingsProfilePersonalInfo('settings/profile/personal-info'),
+  settingsProfileBody('settings/profile/body'),
+  settingsProfileAddress('settings/profile/address'),
+  settingsProfileAddressNew('settings/profile/address/new');
+
+  const DemoScreen(this.path);
+
+  /// العنوانُ كما يكتبه `demoRoutes.ts` — كي تُقارَن الشاشتان باسمٍ واحد.
+  final String path;
+}
+
+class DemoApp extends StatelessWidget {
+  const DemoApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ScreenUtilInit(
+      // مقاسُ التطبيق الحقيقيّ نفسُه، فما يُضبط هنا يُضبط هناك.
+      designSize: kDesignSize,
+      minTextAdapt: true,
+      builder: (BuildContext context, Widget? child) => MaterialApp(
+        title: 'Trydos — Design Demo',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light,
+        // الديمو يرسم ألواحَ XD، وهي بالإنكليزيّة ومن اليسار إلى اليمين.
+        // ولا `easy_localization` هنا: نصوصُ الملفّ ثابتةٌ لا مفاتيحُ ترجمة.
+        locale: const Locale('en'),
+        home: const DemoHome(),
+      ),
+    );
+  }
+}
+
+/// القشرةُ التي تُبدّل الشاشات.
+class DemoHome extends StatefulWidget {
+  const DemoHome({super.key});
+
+  @override
+  State<DemoHome> createState() => _DemoHomeState();
+}
+
+class _DemoHomeState extends State<DemoHome> {
+  DemoScreen _screen = DemoScreen.chat;
+
+  void _go(DemoScreen next) => setState(() => _screen = next);
+
+  @override
+  Widget build(BuildContext context) {
+    return switch (_screen) {
+      DemoScreen.chat => DemoChatListScreen(onOpenConversation: _go),
+      // الشاشاتُ التاليةُ تُضاف واحدةً واحدةً بترتيب `DEMO_SCREENS`.
+      _ => _DemoNotYet(screen: _screen, onBack: () => _go(DemoScreen.chat)),
+    };
+  }
+}
+
+/// شاشةٌ لم تُنقل بعد — تقول أيَّ لوحٍ تنتظر، ولا تدّعي أنّها التصميم.
+class _DemoNotYet extends StatelessWidget {
+  const _DemoNotYet({required this.screen, required this.onBack});
+
+  final DemoScreen screen;
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Text(
+              screen.path,
+              style: TextStyle(fontSize: 16.sp, color: Colors.black54),
+            ),
+            SizedBox(height: 12.h),
+            TextButton(onPressed: onBack, child: const Text('back')),
+          ],
+        ),
+      ),
+    );
+  }
+}
