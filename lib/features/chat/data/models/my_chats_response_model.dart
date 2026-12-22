@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import '../../../../core/data/model/pagination_model.dart';
+import '../../../../core/utils/json_read.dart';
 import 'message_reminder_model.dart';
 import 'message_tag_model.dart';
 
@@ -789,7 +790,13 @@ class ChannelMember {
     id: int.tryParse(json["id"].toString()),
     archived: json["archived"],
     mute: json["mute"],
-    isBlocked: json["is_blocked"],
+    // `is_blocked` حقلٌ حديثٌ على الخادم، وعليه يُبنى إغلاقُ حقل الكتابة.
+    //
+    // و`json["is_blocked"]` إسنادٌ ضمنيُّ النوع: يرفع استثناءً يومَ يصل نصّاً
+    // أو منطقيّاً أو عشريّاً — **داخل `fromJson`**، فيُسقط تحليلَ ردّ
+    // `my_channels` كلِّه، فلا قائمةَ محادثاتٍ أصلاً لا حظرٌ ولا غيره. انظر
+    // [jsonInt].
+    isBlocked: jsonInt(json["is_blocked"]),
     user: json["user"] == null ? null : User.fromJson(json["user"]),
   );
 

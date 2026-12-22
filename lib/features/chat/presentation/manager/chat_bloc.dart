@@ -212,6 +212,9 @@ class ChatBloc extends HydratedBloc<ChatEvent, ChatState> {
   String? currentOpenedChatId;
   bool enableRequestGetChats = true;
 
+  /// جلبٌ لا يجوز إسقاطه وصل والجلبُ مشغول — يُعاد ما إن يفرغ.
+  bool _refreshAgainWhenDone = false;
+
   FutureOr<void> _onClearChatEvent(
     ClearChatEvent event,
     Emitter<ChatState> emit,
@@ -1574,6 +1577,11 @@ class ChatBloc extends HydratedBloc<ChatEvent, ChatState> {
     if (state.getChatsStatus == GetChatsStatus.loading ||
         (_prefsRepository.chatToken?.length ?? 0) < 10 ||
         ((event.getWithPagination ?? false) && (state.getAllChat ?? false))) {
+      // وجلبٌ لا يجوز إسقاطه يُعاد بعد الجاري — انظر [GetChatsEvent.forced].
+      // فالردُّ الجاري قد يكون انطلق **قبل** التبدّل فلا يحمله.
+      if (event.forced && state.getChatsStatus == GetChatsStatus.loading) {
+        _refreshAgainWhenDone = true;
+      }
       return;
     }
     if (kDebugMode)
@@ -1604,6 +1612,14 @@ class ChatBloc extends HydratedBloc<ChatEvent, ChatState> {
     response.fold(
       (l) {
         emit(state.copyWith(getChatsStatus: GetChatsStatus.failure));
+        // الجلبُ المؤجَّل يُعاد هنا أيضاً: فشلُ هذا الطلب لا يُسقط خبراً
+        // ينتظره — انظر [GetChatsEvent.forced].
+        final bool pending = _refreshAgainWhenDone;
+        _refreshAgainWhenDone = false;
+        if (pending) {
+          add(const GetChatsEvent(limit: 10, forced: true));
+          return;
+        }
         if (ErrorManager.shouldRetry('GetChatsEvent', l.statusCode)) {
           add(const GetChatsEvent(limit: 10));
           ErrorManager.incrementRetry('GetChatsEvent');
@@ -1616,8 +1632,13 @@ class ChatBloc extends HydratedBloc<ChatEvent, ChatState> {
               devLog(
                 "HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH866622${state.sendMessageStatus}${state.receiveMessageStatus}",
               );
-          if (state.sendMessageStatus == SendMessageStatus.loading ||
-              state.receiveMessageStatus == ReceiveMessageStatus.loading) {
+          // ويُهمَل الردُّ كلُّه إن كانت رسالةٌ تُرسَل أو تَرِد — كي لا يُكتب
+          // فوق قائمةٍ تتحرّك. وهذا لا يصحّ لجلبٍ **مطلوبٍ لخبرٍ بعينه**:
+          // تبدّلُ عضويّة قناةٍ (حظرٌ أو فكُّه) لا يأتي مرّتين، فإهمالُ ردّه
+          // يُبقي حقلَ الكتابة مفتوحاً أمام من حظرك.
+          if (!event.forced &&
+              (state.sendMessageStatus == SendMessageStatus.loading ||
+                  state.receiveMessageStatus == ReceiveMessageStatus.loading)) {
             emit(state.copyWith(getChatsStatus: GetChatsStatus.success));
             return;
           }
@@ -1732,6 +1753,11 @@ class ChatBloc extends HydratedBloc<ChatEvent, ChatState> {
         // الحالة بعد أوّل تحديث، فتنكسر أي رسالة تصل إليها ويبقى عدّاد
         // «المؤرشفة» صفراً وإن وُجدت.
         add(const GetArchivedChatsEvent());
+        // وجلبٌ وصل والجلبُ مشغولٌ يُعاد الآن — انظر [GetChatsEvent.forced].
+        if (_refreshAgainWhenDone) {
+          _refreshAgainWhenDone = false;
+          add(const GetChatsEvent(limit: 10, forced: true));
+        }
         getContactsAfterSavingItAndGettingChannels();
       },
     );

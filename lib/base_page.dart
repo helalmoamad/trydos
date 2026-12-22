@@ -1017,6 +1017,13 @@ class _BasePageState extends State<BasePage> with WidgetsBindingObserver {
       }
     }
     if (state == AppLifecycleState.resumed) {
+      // عضويّاتُ القنوات تُقرأ مع كلّ عودة.
+      //
+      // فالإشعارُ الصامت قد لا يصل والتطبيقُ في الخلفيّة: يؤجّله النظامُ أو
+      // يُسقطه (Doze، وقيودُ المصنّعين على التشغيل في الخلفيّة). فلو كان
+      // الوصولُ هو السبيلَ الوحيد لبقي من حُظر يكتب إلى أن يُعاد تشغيل
+      // التطبيق. وهذه القراءةُ تُغني عن ذلك.
+      refreshChannelMemberships();
       chatBloc.add(GetDateTimeEvent());
       DealWithMessagesStoredFromBackground();
       DealWithChatsToDeleteFromBackground();
@@ -1220,6 +1227,24 @@ class _BasePageState extends State<BasePage> with WidgetsBindingObserver {
     Future.delayed(const Duration(microseconds: 3000), () {
       GoRouter.of(context).go("/");
     });
+  }
+
+  /// يُعيد قراءة عضويّات القنوات من الخادم — حظرٌ وقع أو فُكّ.
+  ///
+  /// `my_channels` **بلا `timeStamp`**: الترقيمُ يطلب ما قبل آخرِ محادثةٍ
+  /// عندنا، وهذا يطلب الحالةَ الراهنة كاملةً. و`GetChatsEvent` بلا
+  /// `getWithPagination` لا ترسل الطابعَ الزمنيَّ أصلاً.
+  ///
+  /// و[GetChatsEvent.forced] لأنّ هذا الجلبَ يحمل خبراً لا يأتي مرّتين: لو
+  /// أُسقط لبقي حقلُ الكتابة مفتوحاً أمام من حظرك، أو بقي مغلقاً بعد فكّ
+  /// الحظر.
+  ///
+  /// والحظرُ نفسُه يُقرأ من `channel_members`: `is_blocked == 1` على عضوي أنا
+  /// يعني أنّي محظور. والحكمُ في `isChatBlocked`، وهي تقرأ العضوَ المطابقَ لي
+  /// ضمن أعضاء القناة — وشاشةُ المحادثة تبني عليه حقلَ الكتابة.
+  void refreshChannelMemberships() {
+    if (prefsRepository.chatToken == null) return;
+    GetIt.I<ChatBloc>().add(const GetChatsEvent(limit: 10, forced: true));
   }
 
   void onMessage() {
@@ -1463,6 +1488,13 @@ class _BasePageState extends State<BasePage> with WidgetsBindingObserver {
             chat: Chat.fromJson(data['channel']),
           ),
         );
+      } else if (remoteMessage['type'] == 'ChannelMembershipChangedEvent') {
+        // إشعارٌ صامت: حظرٌ وقع أو فُكّ.
+        //
+        // ولا يُعرض للمستخدم شيء — لا إشعارَ نظامٍ ولا رسالةَ شاشة. وحمولتُه
+        // فارغةٌ (`"data": "{}"`) عن قصد: الخبرُ هو **أنّ شيئاً تبدّل**، وما
+        // تبدّل يُقرأ من الخادم.
+        refreshChannelMemberships();
       } else if (remoteMessage['type'] == 'ChannelWatchedEvent') {
         Map<String, dynamic> data = remoteMessage;
         chatBloc.add(
