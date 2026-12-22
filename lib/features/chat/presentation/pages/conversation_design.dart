@@ -86,7 +86,17 @@ abstract class ChatDesign {
   static const Color menu = Color(0xFFFAFAFA);
   static const Color tooltip = Color(0xFF404040);
 
+  // ---- شاشة المكالمة (`Chat home / Call – 1` و`– 3`) ----
   static const Color callBlue = Color(0xFF388CFF);
+
+  /// أرضيّةُ شاشة المكالمة — سوداءُ تماماً كما يرسمها اللوح.
+  static const Color callPage = Color(0xFF000000);
+
+  /// اسمُ المتّصل تحت صورته.
+  static const Color callName = Color(0xFFD3D3D3);
+
+  /// المكالمةُ حيّة: الهاتفُ وكلماتُه خضراء.
+  static const Color callGreen = Color(0xFF38FF9C);
 
   /// خلفية صفحة المحادثة — `#FCFCFC` كما في اللوحة.
   static const Color page = Color(0xFFFCFCFC);

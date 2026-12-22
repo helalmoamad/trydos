@@ -16,9 +16,19 @@ import 'package:trydos/features/chat/presentation/widgets/chat_v2/conversation_h
 import 'package:trydos/features/chat/presentation/widgets/chat_v2/voice_message_v2.dart';
 
 class DemoConversationScreen extends StatelessWidget {
-  const DemoConversationScreen({super.key, required this.onBack});
+  const DemoConversationScreen({
+    super.key,
+    required this.onBack,
+    required this.onOpenContact,
+    required this.onCall,
+  });
 
   final VoidCallback onBack;
+
+  /// لمسُ الصورة أو الاسم في الترويسة يفتح جهةَ الاتصال — كما في الويب.
+  final VoidCallback onOpenContact;
+
+  final VoidCallback onCall;
 
   /// صورةُ الطرف الآخر، كما يرسمها الملفّ.
   static Widget get _contactPhoto =>
@@ -45,9 +55,9 @@ class DemoConversationScreen extends StatelessWidget {
                 unreadCount: int.parse(DemoChatNumbers.unreadCount),
                 statusLine: const _DemoStatusLine(),
                 onBack: onBack,
-                onOpenProfile: () {},
-                onVideoCall: () {},
-                onVoiceCall: () {},
+                onOpenProfile: onOpenContact,
+                onVideoCall: onCall,
+                onVoiceCall: onCall,
               ),
             ),
             Expanded(child: _messages()),

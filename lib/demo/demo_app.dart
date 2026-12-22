@@ -30,6 +30,7 @@ import 'package:trydos/common/constant/design/constant_design.dart';
 import 'package:trydos/config/theme/app_theme.dart';
 import 'package:trydos/demo/demo_screens/demo_auth_screen.dart';
 import 'package:trydos/demo/demo_screens/demo_chat_list_screen.dart';
+import 'package:trydos/demo/demo_screens/demo_contact_screens.dart';
 import 'package:trydos/demo/demo_screens/demo_conversation_screen.dart';
 import 'package:trydos/demo/demo_screens/demo_profile_screens.dart';
 import 'package:trydos/features/app/app_widgets/nav_v2/app_bottom_nav_v2.dart';
@@ -140,11 +141,21 @@ class _DemoHomeState extends State<DemoHome> {
       DemoScreen.chat => DemoChatListScreen(onOpenConversation: _go),
       DemoScreen.chatConversation => DemoConversationScreen(
         onBack: () => _go(DemoScreen.chat),
+        onOpenContact: () => _go(DemoScreen.chatContact),
+        onCall: () => _go(DemoScreen.chatCall),
+      ),
+      DemoScreen.chatContact => DemoContactScreen(
+        onBack: () => _go(DemoScreen.chatConversation),
+        onCall: () => _go(DemoScreen.chatCall),
+      ),
+      DemoScreen.chatCall => DemoCallScreen(
+        onEnd: () => _go(DemoScreen.chatConversation),
       ),
 
       // الملفّ الشخصيّ — صفحاتُ `profile_v2` كما هي.
       DemoScreen.settings => DemoProfileTabScreen(go: _go),
       DemoScreen.settingsProfile => DemoProfileMenuScreen(go: _go),
+      DemoScreen.settingsPhoto => const DemoPhotoScreen(),
       DemoScreen.settingsClientId => const DemoClientIdScreen(),
       DemoScreen.settingsProfileClientInfo => DemoClientInfoScreen(go: _go),
       DemoScreen.settingsProfilePersonalInfo => const DemoPersonalInfoScreen(),

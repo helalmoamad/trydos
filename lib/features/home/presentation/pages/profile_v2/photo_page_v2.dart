@@ -46,7 +46,14 @@ enum _PhotoStage { empty, picking, uploading, preview, saved }
 /// المعرض يمرّ بقاصّ الصورة (`CopperImage`) كما كان، والالتقاط بكاميرا
 /// التطبيق (`CameraProfile`).
 class PhotoPageV2 extends StatefulWidget {
-  const PhotoPageV2({super.key});
+  const PhotoPageV2({super.key, this.photoUrl});
+
+  /// رابطُ الصورة الحاليّة.
+  ///
+  /// وغيابُه يعني «اقرأها من الإعدادات» — وهو ما يفعله التطبيق، فلا يتغيّر
+  /// شيءٌ عند المنادي القائم. ويمرّرها الديمو صراحةً، إذ لا إعداداتٍ عنده:
+  /// حاويةُ الحقن لا تُبنى في نسخته أصلاً، فقراءةُ `GetIt` تَرمي.
+  final String? photoUrl;
 
   @override
   State<PhotoPageV2> createState() => _PhotoPageV2State();
@@ -55,7 +62,11 @@ class PhotoPageV2 extends StatefulWidget {
 class _PhotoPageV2State extends State<PhotoPageV2>
     with SingleTickerProviderStateMixin {
   late final HomeBloc _home;
-  final PrefsRepository _prefs = GetIt.I<PrefsRepository>();
+
+  /// الصورةُ المحفوظة. تُقرأ عند الحاجة لا في الإنشاء — انظر
+  /// [PhotoPageV2.photoUrl].
+  String get _savedPhoto =>
+      widget.photoUrl ?? (GetIt.I<PrefsRepository>().myProfilePhoto ?? '');
 
   /// الصورة المقصوصة التي ينتظرها الحفظ — يملؤها `CopperImage`.
   final ValueNotifier<File?> _draft = ValueNotifier<File?>(null);
@@ -104,9 +115,7 @@ class _PhotoPageV2State extends State<PhotoPageV2>
     super.dispose();
   }
 
-  bool get _hasPhoto =>
-      (_prefs.myProfilePhoto ?? '').isNotEmpty &&
-      _prefs.myProfilePhoto != 'def.png';
+  bool get _hasPhoto => _savedPhoto.isNotEmpty && _savedPhoto != 'def.png';
 
   /// وصلت صورةٌ من القاصّ أو الكاميرا: اللوح 13 ثمّ 14.
   void _onDraft() {
@@ -313,7 +322,7 @@ class _PhotoPageV2State extends State<PhotoPageV2>
       return _draft.value != null
           ? Image.file(_draft.value!, fit: BoxFit.cover, width: double.infinity)
           : MyCachedNetworkImage(
-              imageUrl: _prefs.myProfilePhoto ?? '',
+              imageUrl: _savedPhoto,
               width: Xd.fill(_boxX),
               height: _boxH.h,
               imageFit: BoxFit.cover,

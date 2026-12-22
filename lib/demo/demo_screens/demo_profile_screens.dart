@@ -4,9 +4,10 @@
 /// تحتاج هنا إلّا قيمَ [DemoProfile] وتوصيلَ الانتقالات. ولا يُعاد رسمُ شيء:
 /// ما يراه الأدمنُ هو ما يراه المستخدمُ في التطبيق المربوط.
 ///
-/// وشاشةُ الصورة (`settings/photo`) غائبةٌ عن الديمو عن قصد: [PhotoPageV2]
-/// تقرأ `PrefsRepository` وتفتح المعرض، فهي الوحيدةُ من الاثنتَي عشرةَ التي
-/// تعرف ما خلف التصميم. تُفصَل حين نصل إليها.
+/// وشاشةُ الصورة كانت الوحيدةَ من الاثنتَي عشرةَ التي تقرأ `PrefsRepository`
+/// في إنشائها، فتَرمي حيث لا حاويةَ حقن. وصار لها وسيطُ `photoUrl`: غيابُه
+/// يعني «اقرأها من الإعدادات» — سلوكُ التطبيق كما كان — ويمرّره الديمو
+/// فارغاً، فيُرسم اللوحُ بلا صورة.
 library;
 
 import 'package:flutter/material.dart';
@@ -17,6 +18,7 @@ import 'package:trydos/features/home/presentation/pages/profile_v2/body_page_v2.
 import 'package:trydos/features/home/presentation/pages/profile_v2/client_id_page_v2.dart';
 import 'package:trydos/features/home/presentation/pages/profile_v2/client_info_page_v2.dart';
 import 'package:trydos/features/home/presentation/pages/profile_v2/personal_info_page_v2.dart';
+import 'package:trydos/features/home/presentation/pages/profile_v2/photo_page_v2.dart';
 import 'package:trydos/features/home/presentation/pages/profile_v2/profile_menu_page_v2.dart';
 import 'package:trydos/features/home/presentation/pages/profile_v2/profile_tab_v2.dart';
 
@@ -145,4 +147,14 @@ class DemoAddressListScreen extends StatelessWidget {
     onEdit: (AddressRowV2 _) => go(DemoScreen.settingsProfileAddressNew),
     onDelete: (AddressRowV2 _) {},
   );
+}
+
+/// صورةُ الملفّ — `settings/photo`.
+class DemoPhotoScreen extends StatelessWidget {
+  const DemoPhotoScreen({super.key});
+
+  /// فارغٌ لا `null`: الفارغُ يرسم اللوحَ بلا صورة، و`null` يعني «اقرأ من
+  /// الإعدادات» — وهي لا توجد هنا.
+  @override
+  Widget build(BuildContext context) => const PhotoPageV2(photoUrl: '');
 }
