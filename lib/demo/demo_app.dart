@@ -30,6 +30,8 @@ import 'package:trydos/common/constant/design/constant_design.dart';
 import 'package:trydos/config/theme/app_theme.dart';
 import 'package:trydos/demo/demo_screens/demo_chat_list_screen.dart';
 import 'package:trydos/demo/demo_screens/demo_conversation_screen.dart';
+import 'package:trydos/demo/demo_screens/demo_profile_screens.dart';
+import 'package:trydos/features/app/app_widgets/nav_v2/app_bottom_nav_v2.dart';
 
 /// شاشاتُ الديمو وعناوينُها — مرآةُ `DEMO_SCREENS` في `demoRoutes.ts`.
 ///
@@ -91,13 +93,52 @@ class _DemoHomeState extends State<DemoHome> {
 
   void _go(DemoScreen next) => setState(() => _screen = next);
 
+  /// خانةُ الشريط السفليّ التي تخصّ الشاشةَ الحاليّة، أو `null` لشاشةٍ تحته.
+  ///
+  /// والترتيبُ ترتيبُ التطبيق: الرئيسيّة · البحث · السلّة · الدردشة · الملفّ.
+  int? get _navIndex => switch (_screen) {
+    DemoScreen.chat => 3,
+    DemoScreen.settings => 4,
+    _ => null,
+  };
+
   @override
   Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      extendBody: true,
+      body: _body(),
+      // الشريطُ السفليُّ هو `AppBottomNavV2` نفسُه — بلا بلوكٍ ولا عدّاداتٍ
+      // حقيقيّة: عدّادُ الدردشة من عيّنة الويب (`CHAT_COUNTS.unread`).
+      bottomNavigationBar: AppBottomNavV2(
+        active: _navIndex,
+        labels: const <String>['Home', 'Search', 'Cart', 'Chat', 'Profile'],
+        resetKey: _screen,
+        chatCount: 2,
+        onSelect: (int index) => _go(switch (index) {
+          4 => DemoScreen.settings,
+          _ => DemoScreen.chat,
+        }),
+      ),
+    );
+  }
+
+  Widget _body() {
     return switch (_screen) {
       DemoScreen.chat => DemoChatListScreen(onOpenConversation: _go),
       DemoScreen.chatConversation => DemoConversationScreen(
         onBack: () => _go(DemoScreen.chat),
       ),
+
+      // الملفّ الشخصيّ — صفحاتُ `profile_v2` كما هي.
+      DemoScreen.settings => DemoProfileTabScreen(go: _go),
+      DemoScreen.settingsProfile => DemoProfileMenuScreen(go: _go),
+      DemoScreen.settingsClientId => const DemoClientIdScreen(),
+      DemoScreen.settingsProfileClientInfo => DemoClientInfoScreen(go: _go),
+      DemoScreen.settingsProfilePersonalInfo => const DemoPersonalInfoScreen(),
+      DemoScreen.settingsProfileBody => const DemoBodyScreen(),
+      DemoScreen.settingsProfileAddress => DemoAddressListScreen(go: _go),
+
       // الشاشاتُ التاليةُ تُضاف واحدةً واحدةً بترتيب `DEMO_SCREENS`.
       _ => _DemoNotYet(screen: _screen, onBack: () => _go(DemoScreen.chat)),
     };
