@@ -29,6 +29,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:trydos/common/constant/design/constant_design.dart';
 import 'package:trydos/config/theme/app_theme.dart';
+import 'package:trydos/demo/demo_screens/demo_address_form_screen.dart';
 import 'package:trydos/demo/demo_screens/demo_auth_screen.dart';
 import 'package:trydos/demo/demo_screens/demo_chat_list_screen.dart';
 import 'package:trydos/demo/demo_screens/demo_contact_screens.dart';
@@ -207,37 +208,7 @@ class _DemoHomeState extends State<DemoHome> {
       DemoScreen.settingsProfilePersonalInfo => const DemoPersonalInfoScreen(),
       DemoScreen.settingsProfileBody => const DemoBodyScreen(),
       DemoScreen.settingsProfileAddress => DemoAddressListScreen(go: _go),
-
-      // الشاشاتُ التاليةُ تُضاف واحدةً واحدةً بترتيب `DEMO_SCREENS`.
-      _ => _DemoNotYet(screen: _screen, onBack: () => _go(DemoScreen.chat)),
+      DemoScreen.settingsProfileAddressNew => const DemoAddressFormScreen(),
     };
-  }
-}
-
-/// شاشةٌ لم تُنقل بعد — تقول أيَّ لوحٍ تنتظر، ولا تدّعي أنّها التصميم.
-class _DemoNotYet extends StatelessWidget {
-  const _DemoNotYet({required this.screen, required this.onBack});
-
-  final DemoScreen screen;
-  final VoidCallback onBack;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Text(
-              screen.path,
-              style: TextStyle(fontSize: 16.sp, color: Colors.black54),
-            ),
-            SizedBox(height: 12.h),
-            TextButton(onPressed: onBack, child: const Text('back')),
-          ],
-        ),
-      ),
-    );
   }
 }

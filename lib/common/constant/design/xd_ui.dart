@@ -373,7 +373,14 @@ class XdInfoBanner extends StatelessWidget {
     final double iconW = purple ? 26 : 25;
     return Container(
       width: 1.sw,
-      height: XdBanner.height.h,
+      // **أدنى ارتفاعٍ لا ارتفاعٌ ثابت.**
+      //
+      // اللوحُ يرسمه 48، وذاك طولُ نصّه بالعربيّة. والنصُّ الإنكليزيُّ أطول —
+      // وفيه سطرٌ جديدٌ صريح — فثلاثةُ أسطرٍ بارتفاع 16 مع حشوةِ الأعلى
+      // تتجاوز الثمانيةَ والأربعين، فيفيض الشريطُ على ما تحته.
+      //
+      // فيبقى 48 حدّاً أدنى — لا يقصر عن اللوح — ويكبر بقدر نصّه.
+      constraints: BoxConstraints(minHeight: XdBanner.height.h),
       decoration: const BoxDecoration(
         color: XdColors.field,
         border: Border.fromBorderSide(
@@ -399,6 +406,8 @@ class XdInfoBanner extends StatelessWidget {
                 start: (48 - 11.5 - iconW).w,
                 end: 12.w,
                 top: (Xd.paraTop(119, 11, 16) - XdBanner.y).h,
+                // وحشوةٌ أسفلَ بقدر العليا، فلا يلتصق النصُّ بالحدّ حين يكبر.
+                bottom: (Xd.paraTop(119, 11, 16) - XdBanner.y).h,
               ),
               child: XdText(
                 text,
