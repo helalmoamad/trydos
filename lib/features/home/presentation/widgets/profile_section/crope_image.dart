@@ -44,15 +44,21 @@ class CopperImage extends StatefulWidget {
 
 class _CopperImageState extends State<CopperImage> {
   late ImageProvider _image;
-  late OrderBloc orderBloc;
-  late CategoryBloc categoryBloc;
+
+  /// بلوكا الإرجاع والبحث — **يُقرآن عند الحاجة لا في الإنشاء**.
+  ///
+  /// فكلٌّ منهما يُستعمل في فرعٍ واحدٍ من ثلاثة: `fromOrder` و`forSearchImage`.
+  /// وقراءتُهما في `initState` تطلبهما من الشجرة **دائماً**، فتسقط الصفحةُ
+  /// حيث لا وجودَ لهما — وهو ما يقع في مسار صورة الملفّ الشخصيّ بنسخة
+  /// الديمو: `BlocProvider.of() called with a context that does not contain
+  /// a OrderBloc`.
+  OrderBloc get orderBloc => BlocProvider.of<OrderBloc>(context);
+  CategoryBloc get categoryBloc => BlocProvider.of<CategoryBloc>(context);
   final GlobalKey<SimpleImageCropperState> cropKey = GlobalKey();
 
   @override
   void initState() {
     LastPagesTracker.push('CopperImage');
-    orderBloc = BlocProvider.of<OrderBloc>(context);
-    categoryBloc = BlocProvider.of<CategoryBloc>(context);
     _image = FileImage(widget.image);
     super.initState();
   }

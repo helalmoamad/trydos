@@ -112,23 +112,35 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
         if (!didPop) handleBack();
       },
       child: Scaffold(
-        // شريطُ الحالة: الألواحُ ترسم من أعلى الشاشة، والهاتفُ يضع ساعتَه
-        // وبطّاريّتَه هناك — فتتداخل معه لافتةُ «Trydos». و`SafeArea` تُنزل
-        // اللوحَ تحته، كما تفعل `XdScreenPage` في بقيّة الشاشات.
-        body: SafeArea(
-          bottom: false,
-          child: Stack(
-            fit: StackFit.expand,
-            children: <Widget>[
-              Positioned.fill(
-                child: AuthStageV2(
-                  step: _step,
-                  forward: _forward,
-                  child: _screen(),
-                ),
+        // **بلا `SafeArea`** — وقد جرّبتُها فأخطأت.
+        //
+        // ألواحُ الدخول مرسومةٌ بملء الشاشة: عمودُ المعاينة يُقاس من الأسفل
+        // ويحجز اللوحُ خمسين لشريط الحالة في إحداثيّاته. و`SafeArea` تقتطع
+        // ارتفاعَ الشريط مرّةً ثانية، فيقصر العمودُ عن محتواه ويسقط زرُّ
+        // «التالي» تحت الحافّة.
+        //
+        // وبقيّةُ الشاشات تأخذها من `XdScreenPage` لأنّ ترويستَها كتلةٌ في
+        // الجسم تبدأ من الصفر — وهذه ليست كذلك.
+        body: Stack(
+          fit: StackFit.expand,
+          children: <Widget>[
+            Positioned.fill(
+              child: AuthStageV2(
+                // المنتقي والمعاينةُ **خطوةٌ واحدةٌ للمسرح**.
+                //
+                // فـ`AuthStageV2` تُفتاح بالخطوة (`ValueKey<AuthStep>`)،
+                // فخطوتان مختلفتان تعنيان شجرتين مختلفتين: تُسقَط الأولى
+                // وتُبنى الثانيةُ من الصفر، فتُعاد حركةُ الافتتاح كأنّ
+                // الشاشةَ رجعت إلى السبلاش. وهما عمودٌ واحدٌ في التصميم،
+                // فمفتاحٌ واحدٌ لهما.
+                step: _step == AuthStep.countryPicker
+                    ? AuthStep.quickPreview
+                    : _step,
+                forward: _forward,
+                child: _screen(),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -146,16 +158,28 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
       // والخريطةُ تُبنى من الصفر فتتأخّر ثوانيَ قبل أن ترسم الدول. وهي
       // داخل المعاينة تُبنى مع العمود فتظهر معه.
       case AuthStep.countryPicker:
-        return QuickPreviewV2(
-          onComplete: () => _go(AuthStep.getStarted),
-          picker: CountryPickerV2(
-            // رمزُ الدولة لا يُستعمل هنا: لا إعداداتٍ تُحفظ فيها.
-            onDone: (String _) => _go(AuthStep.quickPreview),
+      case AuthStep.quickPreview:
+        // **ودجتٌ واحدةٌ للحالين، ومفتاحٌ واحدٌ لها.**
+        //
+        // فحين تُختار دولةٌ يسقط [QuickPreviewV2.picker] وحدَه، فينزلق جزؤه
+        // يساراً ويدخل جزءُ المعاينة — واللافتةُ والشعارُ باقيان.
+        //
+        // وكانت الخطوتان تُعيدان ودجتين مختلفتين، فتُسقط `AnimatedSwitcher`
+        // في [AuthStageV2] الأولى وتبني الثانية من الصفر: فتُعاد حركةُ
+        // الافتتاح كأنّ الشاشةَ رجعت إلى السبلاش. والمفتاحُ الثابتُ يمنع ذلك:
+        // الودجتُ هي هي، ووسيطٌ واحدٌ تبدّل.
+        return KeyedSubtree(
+          key: const ValueKey<String>('quick-preview'),
+          child: QuickPreviewV2(
+            onComplete: () => _go(AuthStep.getStarted),
+            picker: _step != AuthStep.countryPicker
+                ? null
+                : CountryPickerV2(
+                    // رمزُ الدولة لا يُستعمل: لا إعداداتٍ تُحفظ فيها.
+                    onDone: (String _) => _go(AuthStep.quickPreview),
+                  ),
           ),
         );
-
-      case AuthStep.quickPreview:
-        return QuickPreviewV2(onComplete: () => _go(AuthStep.getStarted));
 
       case AuthStep.getStarted:
         return GetStartedScreenV2(

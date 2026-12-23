@@ -552,11 +552,17 @@ class _SloganPillState extends State<_SloganPill> {
               color: PreviewXd.pillFill,
               borderRadius: BorderRadius.circular(AuthXd.pillRadius.r),
             ),
-            child: Text.rich(
-              TextSpan(children: _slogans[_at]()),
-              maxLines: 1,
-              textAlign: TextAlign.center,
-              style: xdTextStyle(size: 14),
+            // `widthFactor: 1` يُبقي العرضَ عرضَ النصّ — فلا يتمدّد الصندوق
+            // — و`Center` تتولّى التوسيطَ **شاقوليّاً** داخل الارتفاع
+            // الثابت. وبحذف `alignment` وحدَه كان النصُّ يعلو في الصندوق.
+            child: Center(
+              widthFactor: 1,
+              child: Text.rich(
+                TextSpan(children: _slogans[_at]()),
+                maxLines: 1,
+                textAlign: TextAlign.center,
+                style: xdTextStyle(size: 14),
+              ),
             ),
           ),
         ),
