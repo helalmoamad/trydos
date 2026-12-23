@@ -107,6 +107,29 @@ class _DemoHomeState extends State<DemoHome> {
 
   void _go(DemoScreen next) => setState(() => _screen = next);
 
+  /// جذرٌ: شاشةٌ يخرج منها زرُّ الرجوع من التطبيق.
+  bool get _isRoot =>
+      _screen == DemoScreen.chat || _screen == DemoScreen.settings;
+
+  /// إلى أين يرجع زرُّ الرجوع من كلّ شاشة.
+  ///
+  /// وكان الرجوعُ يُغلق التطبيقَ من أيّ موضع: لا `PopScope` في القشرة،
+  /// فالضغطُ يصل إلى المُوجِّه ولا شيءَ فوقه ليُسحب.
+  static DemoScreen _parentOf(DemoScreen screen) => switch (screen) {
+    DemoScreen.chatConversation => DemoScreen.chat,
+    DemoScreen.chatContact => DemoScreen.chatConversation,
+    DemoScreen.chatCall => DemoScreen.chatConversation,
+    DemoScreen.settingsProfile => DemoScreen.settings,
+    DemoScreen.settingsPhoto => DemoScreen.settings,
+    DemoScreen.settingsClientId => DemoScreen.settings,
+    DemoScreen.settingsProfileClientInfo => DemoScreen.settingsProfile,
+    DemoScreen.settingsProfilePersonalInfo => DemoScreen.settingsProfile,
+    DemoScreen.settingsProfileBody => DemoScreen.settingsProfile,
+    DemoScreen.settingsProfileAddress => DemoScreen.settingsProfile,
+    DemoScreen.settingsProfileAddressNew => DemoScreen.settingsProfileAddress,
+    DemoScreen.chat || DemoScreen.settings => screen,
+  };
+
   /// خانةُ الشريط السفليّ التي تخصّ الشاشةَ الحاليّة، أو `null` لشاشةٍ تحته.
   ///
   /// والترتيبُ ترتيبُ التطبيق: الرئيسيّة · البحث · السلّة · الدردشة · الملفّ.
@@ -122,21 +145,39 @@ class _DemoHomeState extends State<DemoHome> {
     if (_inAuth) {
       return DemoAuthScreen(onFinished: () => setState(() => _inAuth = false));
     }
-    return Scaffold(
-      backgroundColor: Colors.white,
-      extendBody: true,
-      body: _body(),
-      // الشريطُ السفليُّ هو `AppBottomNavV2` نفسُه — بلا بلوكٍ ولا عدّاداتٍ
-      // حقيقيّة: عدّادُ الدردشة من عيّنة الويب (`CHAT_COUNTS.unread`).
-      bottomNavigationBar: AppBottomNavV2(
-        active: _navIndex,
-        labels: const <String>['Home', 'Search', 'Cart', 'Chat', 'Profile'],
-        resetKey: _screen,
-        chatCount: 2,
-        onSelect: (int index) => _go(switch (index) {
-          4 => DemoScreen.settings,
-          _ => DemoScreen.chat,
-        }),
+    return PopScope(
+      // جذرٌ وحدَه يُغلق التطبيق — وما سواه يرجع إلى ما فوقه.
+      canPop: _isRoot,
+      onPopInvokedWithResult: (bool didPop, Object? _) {
+        if (!didPop) _go(_parentOf(_screen));
+      },
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        extendBody: true,
+        body: _body(),
+        // الشريطُ السفليُّ **للجذرين وحدَهما**.
+        //
+        // فشاشةُ المحادثة يُغطّي أسفلَها حقلُ الكتابة، وصفحاتُ البروفايل
+        // الداخليّةُ تُفتح مساراتٍ فوق التبويب فلا شريطَ تحتها — كما في
+        // التطبيق. وكان يظهر في كلّ شاشة.
+        bottomNavigationBar: !_isRoot
+            ? null
+            : AppBottomNavV2(
+                active: _navIndex,
+                labels: const <String>[
+                  'Home',
+                  'Search',
+                  'Cart',
+                  'Chat',
+                  'Profile',
+                ],
+                resetKey: _screen,
+                chatCount: 2,
+                onSelect: (int index) => _go(switch (index) {
+                  4 => DemoScreen.settings,
+                  _ => DemoScreen.chat,
+                }),
+              ),
       ),
     );
   }

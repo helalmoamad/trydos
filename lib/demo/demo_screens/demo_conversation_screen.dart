@@ -11,11 +11,12 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:trydos/demo/demo_data/demo_chat_data.dart';
 import 'package:trydos/features/chat/presentation/pages/conversation_design.dart';
 import 'package:trydos/features/chat/presentation/widgets/chat_v2/chat_bubble_v2.dart';
+import 'package:trydos/features/chat/presentation/widgets/chat_v2/composer_v2.dart';
 import 'package:trydos/features/chat/presentation/widgets/chat_v2/chat_messages_v2.dart';
 import 'package:trydos/features/chat/presentation/widgets/chat_v2/conversation_header.dart';
 import 'package:trydos/features/chat/presentation/widgets/chat_v2/voice_message_v2.dart';
 
-class DemoConversationScreen extends StatelessWidget {
+class DemoConversationScreen extends StatefulWidget {
   const DemoConversationScreen({
     super.key,
     required this.onBack,
@@ -30,13 +31,33 @@ class DemoConversationScreen extends StatelessWidget {
 
   final VoidCallback onCall;
 
+  @override
+  State<DemoConversationScreen> createState() => _DemoConversationScreenState();
+}
+
+class _DemoConversationScreenState extends State<DemoConversationScreen> {
+  final TextEditingController _composer = TextEditingController();
+  bool _attachOpen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // يُعاد البناءُ مع أوّل حرفٍ وآخره: زرُّ الإرسال يحلّ محلّ الميكروفون.
+    _composer.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _composer.dispose();
+    super.dispose();
+  }
+
   /// صورةُ الطرف الآخر، كما يرسمها الملفّ.
-  static Widget get _contactPhoto =>
+  Widget get _contactPhoto =>
       Image.asset(DemoChatPhotos.contact, fit: BoxFit.cover);
 
   /// صورتي.
-  static Widget get _myPhoto =>
-      Image.asset(DemoChatPhotos.me, fit: BoxFit.cover);
+  Widget get _myPhoto => Image.asset(DemoChatPhotos.me, fit: BoxFit.cover);
 
   @override
   Widget build(BuildContext context) {
@@ -54,13 +75,33 @@ class DemoConversationScreen extends StatelessWidget {
                 // الملفُّ يكتب «2» في ترويسة المحادثة.
                 unreadCount: int.parse(DemoChatNumbers.unreadCount),
                 statusLine: const _DemoStatusLine(),
-                onBack: onBack,
-                onOpenProfile: onOpenContact,
-                onVideoCall: onCall,
-                onVoiceCall: onCall,
+                onBack: widget.onBack,
+                onOpenProfile: widget.onOpenContact,
+                onVideoCall: widget.onCall,
+                onVoiceCall: widget.onCall,
               ),
             ),
             Expanded(child: _messages()),
+            // حقلُ الكتابة — وهو ما يظهر أسفلَ المحادثة، لا شريطُ التنقّل.
+            ComposerV2(
+              controller: _composer,
+              hintText: 'Message',
+              hasText: _composer.text.trim().isNotEmpty,
+              isAttachOpen: _attachOpen,
+              onToggleAttach: () => setState(() => _attachOpen = !_attachOpen),
+              onSend: () => _composer.clear(),
+              onMicHold: () {},
+              onCamera: () {},
+              onPickAttachment: (ComposerAttachment _) =>
+                  setState(() => _attachOpen = false),
+              attachmentLabelOf: (ComposerAttachment a) => switch (a) {
+                ComposerAttachment.photo => 'Photo',
+                ComposerAttachment.voice => 'Voice',
+                ComposerAttachment.video => 'Video',
+                ComposerAttachment.file => 'File',
+                ComposerAttachment.location => 'Location',
+              },
+            ),
           ],
         ),
       ),

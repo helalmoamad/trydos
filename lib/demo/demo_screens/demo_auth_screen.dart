@@ -36,7 +36,11 @@ class DemoAuthScreen extends StatefulWidget {
 }
 
 class _DemoAuthScreenState extends State<DemoAuthScreen> {
-  AuthStep _step = AuthStep.quickPreview;
+  /// يبدأ من المنتقي — وهو المعاينةُ ومعها الخريطة، لا شاشةٌ مستقلّة.
+  ///
+  /// وهكذا يفتح ديمو الويب: *«قشرةُ الديمو تفتح على `countryPicker` في أوّل
+  /// تشغيلٍ وحدَه»* (`RegistrationPageV2`).
+  AuthStep _step = AuthStep.countryPicker;
 
   /// إلى الأمام أم إلى الخلف — تقرؤها [AuthStageV2] لتعكس اتّجاه الانتقال.
   bool _forward = true;
@@ -58,6 +62,40 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
     });
   }
 
+  /// زرُّ الرجوع في الهاتف — خريطةُ `RegistrationPageV2._back()` نفسُها.
+  ///
+  /// وكان زرُّ الرجوع يُخرج من التطبيق من أيّ شاشة: لا `PopScope` في قشرة
+  /// الديمو، فيذهب الضغطُ إلى المُوجِّه ولا طبقةَ فوقه فيُغلق التطبيق.
+  ///
+  /// ويُعيد `true` متى تولّى الرجوعَ بنفسه.
+  bool handleBack() {
+    switch (_step) {
+      case AuthStep.terms:
+      case AuthStep.enterPhone:
+        _go(AuthStep.getStarted, forward: false);
+      case AuthStep.selectMethod:
+      case AuthStep.enterPin:
+      case AuthStep.inputName:
+      case AuthStep.notRegistered:
+      case AuthStep.alreadyRegistered:
+        _go(AuthStep.enterPhone, forward: false);
+      case AuthStep.getStarted:
+        // المسارُ بدأ بالعمود، فالرجوعُ إليه لا خروجٌ من التطبيق.
+        _go(AuthStep.quickPreview, forward: false);
+      case AuthStep.countryPicker:
+        _go(AuthStep.quickPreview, forward: false);
+      // المعاينةُ أوّلُ المسار: الرجوعُ منها يدخل التطبيق كـ«لاحقاً».
+      case AuthStep.quickPreview:
+        widget.onFinished();
+      // والنجاحُ لا رجوعَ منه، وQR نافذةٌ لا خطوة.
+      case AuthStep.loginSuccess:
+      case AuthStep.signupSuccess:
+      case AuthStep.qrLogin:
+        return true;
+    }
+    return true;
+  }
+
   @override
   Widget build(BuildContext context) {
     // `Scaffold` **لازم**: شاشاتُ `auth_v2` لا تحمل واحداً، والمُنسِّقُ
@@ -67,31 +105,51 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
     //
     // و`StackFit.expand` كما هناك: الصندوقُ يأخذ حجمَه من أطفاله، وشاشةٌ
     // تُعيد `SizedBox.shrink()` لحظةَ انتقالٍ تجعله صفراً فتبيضّ الشاشة.
-    return Scaffold(
-      body: Stack(
-        fit: StackFit.expand,
-        children: <Widget>[
-          Positioned.fill(
-            child: AuthStageV2(
-              step: _step,
-              forward: _forward,
-              child: _screen(),
+    return PopScope(
+      // لا يُغلَق التطبيقُ من هنا أبداً: [handleBack] تتولّى الرجوع.
+      canPop: false,
+      onPopInvokedWithResult: (bool didPop, Object? _) {
+        if (!didPop) handleBack();
+      },
+      child: Scaffold(
+        body: Stack(
+          fit: StackFit.expand,
+          children: <Widget>[
+            Positioned.fill(
+              child: AuthStageV2(
+                step: _step,
+                forward: _forward,
+                child: _screen(),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
   Widget _screen() {
     switch (_step) {
-      case AuthStep.quickPreview:
-        return QuickPreviewV2(onComplete: () => _go(AuthStep.countryPicker));
-
+      // **عمودٌ واحدٌ لخطوتين.**
+      //
+      // المنتقي يُعرض **داخل** المعاينة مكانَ جزئها، فاللافتةُ والشعارُ
+      // المتحرّكُ فوقه لا يتحرّكان — وهما ليسا في الجزأين. وحين تُختار دولةٌ
+      // ينزلق جزؤه يساراً ويدخل جزءُ المعاينة.
+      //
+      // وكان الديمو يرسم `CountryPickerV2` عاريةً: فلا شعارَ فوق الخريطة،
+      // والخريطةُ تُبنى من الصفر فتتأخّر ثوانيَ قبل أن ترسم الدول. وهي
+      // داخل المعاينة تُبنى مع العمود فتظهر معه.
       case AuthStep.countryPicker:
-        // يُسلّم رمزَ الدولة المختارة؛ ولا يُستعمل هنا — رمزُ الهاتف أدناه
-        // ثابتٌ بما ترسمه الألواح.
-        return CountryPickerV2(onDone: (String _) => _go(AuthStep.getStarted));
+        return QuickPreviewV2(
+          onComplete: () => _go(AuthStep.getStarted),
+          picker: CountryPickerV2(
+            // رمزُ الدولة لا يُستعمل هنا: لا إعداداتٍ تُحفظ فيها.
+            onDone: (String _) => _go(AuthStep.quickPreview),
+          ),
+        );
+
+      case AuthStep.quickPreview:
+        return QuickPreviewV2(onComplete: () => _go(AuthStep.getStarted));
 
       case AuthStep.getStarted:
         return GetStartedScreenV2(
@@ -117,8 +175,11 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
         return EnterPhoneScreenV2(
           flow: _flow,
           phone: _phone,
-          dialCode: '+90',
-          flag: '🇹🇷',
+          // **رمزُ دولةٍ من حرفين لا رمزَ تعبيريّ**: `AuthPhoneBox` تمرّره إلى
+          // `CountryFlag.fromCountryCode`. وكنتُ أمرّر `🇹🇷` فلا يُرسم علمٌ
+          // أصلاً. و`dialCode` بلا «+» — الصندوقُ يرسم العلامةَ بنفسه.
+          dialCode: '1',
+          flag: 'US',
           // أيُّ رقمٍ صالحٌ هنا: التصميمُ هو المعروض لا التحقّق.
           valid: _phone.isNotEmpty,
           onPhone: (String value) => setState(() => _phone = value),

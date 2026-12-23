@@ -46,7 +46,7 @@ enum _PhotoStage { empty, picking, uploading, preview, saved }
 /// المعرض يمرّ بقاصّ الصورة (`CopperImage`) كما كان، والالتقاط بكاميرا
 /// التطبيق (`CameraProfile`).
 class PhotoPageV2 extends StatefulWidget {
-  const PhotoPageV2({super.key, this.photoUrl});
+  const PhotoPageV2({super.key, this.photoUrl, this.onUpload, this.onRemove});
 
   /// رابطُ الصورة الحاليّة.
   ///
@@ -55,13 +55,26 @@ class PhotoPageV2 extends StatefulWidget {
   /// حاويةُ الحقن لا تُبنى في نسخته أصلاً، فقراءةُ `GetIt` تَرمي.
   final String? photoUrl;
 
+  /// ما يُفعَل بالصورة المختارة. وغيابُه يعني «ارفعها عبر `HomeBloc`» — وهو
+  /// ما يفعله التطبيق.
+  final void Function(File file)? onUpload;
+
+  /// حذفُ الصورة. وغيابُه كذلك يعني `HomeBloc`.
+  final VoidCallback? onRemove;
+
+  /// هل تتولّى الحاضنةُ الحفظَ بنفسها؟
+  ///
+  /// فحين تتولّاه لا يُقرأ `HomeBloc` أصلاً — ولو قُرئ لرمى حيث لا بلوك.
+  bool get _hostSaves => onUpload != null || onRemove != null;
+
   @override
   State<PhotoPageV2> createState() => _PhotoPageV2State();
 }
 
 class _PhotoPageV2State extends State<PhotoPageV2>
     with SingleTickerProviderStateMixin {
-  late final HomeBloc _home;
+  /// بلوكُ الرفع — `null` حين تتولّى الحاضنةُ الحفظ.
+  HomeBloc? _home;
 
   /// الصورةُ المحفوظة. تُقرأ عند الحاجة لا في الإنشاء — انظر
   /// [PhotoPageV2.photoUrl].
@@ -94,8 +107,10 @@ class _PhotoPageV2State extends State<PhotoPageV2>
   @override
   void initState() {
     super.initState();
-    _home = BlocProvider.of<HomeBloc>(context);
-    _home.add(UpdateProfileEvent(changeStatusToInit: true));
+    if (!widget._hostSaves) {
+      _home = BlocProvider.of<HomeBloc>(context)
+        ..add(UpdateProfileEvent(changeStatusToInit: true));
+    }
     _stage = _hasPhoto ? _PhotoStage.saved : _PhotoStage.empty;
     _draft.addListener(_onDraft);
     _spin = AnimationController(
@@ -179,11 +194,19 @@ class _PhotoPageV2State extends State<PhotoPageV2>
     final File? file = _draft.value;
     if (file == null) return;
     setState(() => _stage = _PhotoStage.uploading);
-    _home.add(UploadUserPhotoCloudinaryEvent(file, false));
+    if (widget.onUpload != null) {
+      widget.onUpload!(file);
+      return;
+    }
+    _home?.add(UploadUserPhotoCloudinaryEvent(file, false));
   }
 
   void _remove() {
-    _home.add(UpdateProfileEvent(image: 'def.png'));
+    if (widget.onRemove != null) {
+      widget.onRemove!();
+    } else {
+      _home?.add(UpdateProfileEvent(image: 'def.png'));
+    }
     _draft.value = null;
     setState(() => _stage = _PhotoStage.empty);
   }
@@ -203,6 +226,10 @@ class _PhotoPageV2State extends State<PhotoPageV2>
         fullScreen: true,
       );
     }
+
+    // ولا مستمعَ حين تتولّى الحاضنةُ الحفظ: `BlocListener` يبحث عن البلوك في
+    // الشجرة، فيرمي حيث لا بلوك.
+    if (widget._hostSaves) return _page();
 
     return BlocListener<HomeBloc, HomeState>(
       listenWhen: (HomeState p, HomeState c) =>

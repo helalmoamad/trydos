@@ -10,6 +10,8 @@
 /// فارغاً، فيُرسم اللوحُ بلا صورة.
 library;
 
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:trydos/demo/demo_app.dart';
 import 'package:trydos/demo/demo_data/demo_profile_data.dart';
@@ -155,6 +157,11 @@ class DemoPhotoScreen extends StatelessWidget {
 
   /// فارغٌ لا `null`: الفارغُ يرسم اللوحَ بلا صورة، و`null` يعني «اقرأ من
   /// الإعدادات» — وهي لا توجد هنا.
+  ///
+  /// و[PhotoPageV2.onUpload] و[PhotoPageV2.onRemove] موضوعتان وإن لم تفعلا
+  /// شيئاً: وجودُهما هو ما يقول للصفحة «الحاضنةُ تحفظ»، فلا تقرأ `HomeBloc`
+  /// ولا تضع له مستمعاً — وقراءتُه هنا ترمي، إذ لا بلوك في نسخة الديمو.
   @override
-  Widget build(BuildContext context) => const PhotoPageV2(photoUrl: '');
+  Widget build(BuildContext context) =>
+      PhotoPageV2(photoUrl: '', onUpload: (File _) {}, onRemove: () {});
 }
