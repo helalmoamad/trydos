@@ -534,9 +534,19 @@ class _SloganPillState extends State<_SloganPill> {
         },
         child: KeyedSubtree(
           key: ValueKey<int>(_at),
+          // **بلا `alignment`**: صندوقٌ وُضع له اتّجاهٌ يتمدّد ليملأ قيودَه —
+          // فيأخذ الشعارُ عرضَ الشاشة كاملاً، وكلُّ شعارٍ عرضُه عرضُ غيره.
+          //
+          // والتصميمُ يرسمه `width: fit-content` بحشوةٍ 12 عن كلّ جهة، فلكلّ
+          // شعارٍ عرضُه وكلماتُه في وسطه. والويبُ يوثّق هذا الخطأ بعينه:
+          //
+          // > *The old fixed 206 was the width of one slogan, and the 12px
+          // > left padding with no right padding pushed every other slogan
+          // > off centre.*
+          //
+          // والتوسيطُ من `Stack(alignment: center)` أعلاه، فلا حاجةَ إليه هنا.
           child: Container(
             height: AuthXd.pillHeight.h,
-            alignment: Alignment.center,
             padding: EdgeInsets.symmetric(horizontal: AuthXd.pillPaddingX.w),
             decoration: BoxDecoration(
               color: PreviewXd.pillFill,

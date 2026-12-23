@@ -112,17 +112,23 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
         if (!didPop) handleBack();
       },
       child: Scaffold(
-        body: Stack(
-          fit: StackFit.expand,
-          children: <Widget>[
-            Positioned.fill(
-              child: AuthStageV2(
-                step: _step,
-                forward: _forward,
-                child: _screen(),
+        // شريطُ الحالة: الألواحُ ترسم من أعلى الشاشة، والهاتفُ يضع ساعتَه
+        // وبطّاريّتَه هناك — فتتداخل معه لافتةُ «Trydos». و`SafeArea` تُنزل
+        // اللوحَ تحته، كما تفعل `XdScreenPage` في بقيّة الشاشات.
+        body: SafeArea(
+          bottom: false,
+          child: Stack(
+            fit: StackFit.expand,
+            children: <Widget>[
+              Positioned.fill(
+                child: AuthStageV2(
+                  step: _step,
+                  forward: _forward,
+                  child: _screen(),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -32,6 +32,21 @@ class DemoProfileTabScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // [ProfileTabV2] تُعيد `ConstrainedBox` و`Column` عاريين — لا `Scaffold`
+    // ولا `SafeArea` ولا تمرير؛ وحاضنتُها في التطبيق هي من توفّرها. وبدونها:
+    //
+    //   * يرتفع أعلى الصفحة تحت شريط الحالة فيتداخل مع الساعة والبطّاريّة؛
+    //   * ولا تمرّ الصفحة، فيفيض ما لا يتّسع له الطول — وهو ما أبلغَ عنه
+    //     الجهاز: صندوقٌ ارتفاعُه 114.5 يبدأ عند 844.3 على لوحٍ طولُه 923.
+    //
+    // وبقيّةُ صفحات الملفّ تأخذهما من `XdScreenPage`، وهي وحدَها الشاذّة.
+    return SafeArea(
+      bottom: false,
+      child: SingleChildScrollView(child: _tab(context)),
+    );
+  }
+
+  Widget _tab(BuildContext context) {
     return ProfileTabV2(
       clientId: DemoProfile.clientId,
       // فارغان في الملفّ، فيُرسم نائباهما: «أدخل اسمك !» و«أضف عنواناً !».
