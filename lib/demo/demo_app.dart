@@ -24,6 +24,7 @@
 /// يُكتب فوقه حاوٍ ثانٍ، كما كُتب `chat_card.dart` فوق `ChatRowFaceV2`.
 library;
 
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:trydos/common/constant/design/constant_design.dart';
@@ -73,9 +74,13 @@ class DemoApp extends StatelessWidget {
         title: 'Trydos — Design Demo',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
-        // الديمو يرسم ألواحَ XD، وهي بالإنكليزيّة ومن اليسار إلى اليمين.
-        // ولا `easy_localization` هنا: نصوصُ الملفّ ثابتةٌ لا مفاتيحُ ترجمة.
-        locale: const Locale('en'),
+        // الترجمةُ من `EasyLocalization` في `main_demo.dart`.
+        //
+        // وبدونها تنادي ودجاتُ التصميم `tr()` فتُعيد **المفتاحَ نفسَه**،
+        // فتمتلئ الشاشةُ بـ`send_photo` و`media_files`. انظر وثيقةَ المدخل.
+        locale: context.locale,
+        supportedLocales: context.supportedLocales,
+        localizationsDelegates: context.localizationDelegates,
         home: const DemoHome(),
       ),
     );

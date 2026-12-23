@@ -60,7 +60,27 @@ class _DemoAuthScreenState extends State<DemoAuthScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return AuthStageV2(step: _step, forward: _forward, child: _screen());
+    // `Scaffold` **لازم**: شاشاتُ `auth_v2` لا تحمل واحداً، والمُنسِّقُ
+    // الحقيقيُّ `RegistrationPageV2` هو من يضعه حولها. وبلا سلفٍ من
+    // `Material` يرسم فلاترُ كلَّ نصٍّ بخطّين أصفرين تحته، وتفشل الودجات
+    // التي تطلب `Material` — وهو ما ظهر في أوّل نسخةٍ من الديمو.
+    //
+    // و`StackFit.expand` كما هناك: الصندوقُ يأخذ حجمَه من أطفاله، وشاشةٌ
+    // تُعيد `SizedBox.shrink()` لحظةَ انتقالٍ تجعله صفراً فتبيضّ الشاشة.
+    return Scaffold(
+      body: Stack(
+        fit: StackFit.expand,
+        children: <Widget>[
+          Positioned.fill(
+            child: AuthStageV2(
+              step: _step,
+              forward: _forward,
+              child: _screen(),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _screen() {

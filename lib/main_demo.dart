@@ -12,16 +12,40 @@
 ///
 /// وما لا يُنادى من هذا المدخل لا يدخل النسخةَ المبنيّة أصلاً: نسخةُ الأدمن
 /// لا تحمل طبقةَ الشبكة ولا مفاتيحَها.
+///
+/// ## وما يُنادى: الترجمة
+///
+/// `EasyLocalization` **لازمة** وإن كانت ألواحُ XD إنكليزيّةً كلَّها: ودجاتُ
+/// التصميم المشتركة تنادي `LocaleKeys.x.tr()` في داخلها، و`tr()` بلا
+/// `EasyLocalization` فوقها **تُعيد المفتاحَ نفسَه** — فتظهر الشاشةُ مليئةً
+/// بـ`send_photo` و`media_files`. وهي قراءةُ ملفّاتٍ من `assets/languages`
+/// لا طلبَ شبكة، فلا تمسّ العقدَ أعلاه.
+///
+/// ولا تُستعمل `LocalizationService` هنا: لغتُها الأولى من
+/// `HelperFunctions.getInitLocale()` وهي تقرأ `PrefsRepository` من `GetIt` —
+/// وحاويةُ الحقن لا تُبنى في هذه النسخة. فاللغةُ الإنكليزيّةُ صراحةً، وهي
+/// لغةُ الألواح.
 library;
 
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:trydos/demo/demo_app.dart';
+import 'package:trydos/service/language_service.dart';
 
-void main() {
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setPreferredOrientations(<DeviceOrientation>[
     DeviceOrientation.portraitUp,
   ]);
-  runApp(const DemoApp());
+  await EasyLocalization.ensureInitialized();
+  runApp(
+    EasyLocalization(
+      path: 'assets/languages',
+      supportedLocales: supportedLocal,
+      startLocale: defaultLocal,
+      fallbackLocale: defaultLocal,
+      child: const DemoApp(),
+    ),
+  );
 }
