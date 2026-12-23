@@ -37,7 +37,8 @@ class DemoConversationScreen extends StatefulWidget {
   State<DemoConversationScreen> createState() => _DemoConversationScreenState();
 }
 
-class _DemoConversationScreenState extends State<DemoConversationScreen> {
+class _DemoConversationScreenState extends State<DemoConversationScreen>
+    with WidgetsBindingObserver {
   final TextEditingController _composer = TextEditingController();
   final ScrollController _scroll = ScrollController();
   bool _attachOpen = false;
@@ -51,21 +52,19 @@ class _DemoConversationScreenState extends State<DemoConversationScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     // يُعاد البناءُ مع أوّل حرفٍ وآخره: زرُّ الإرسال يحلّ محلّ الميكروفون.
     _composer.addListener(() => setState(() {}));
     // **آخرُ رسالةٍ فوق حقل الكتابة مباشرةً.**
     //
     // القائمةُ تبدأ من الأعلى، فكانت آخرُ الرسائل تقع خلف الحقل. والمحادثةُ
     // تُفتح عند آخرها كما في كلّ تطبيق.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scroll.hasClients) {
-        _scroll.jumpTo(_scroll.position.maxScrollExtent);
-      }
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _toEnd());
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _composer.dispose();
     _scroll.dispose();
     super.dispose();
@@ -130,12 +129,59 @@ class _DemoConversationScreenState extends State<DemoConversationScreen> {
     );
   }
 
+  /// لوحةُ المفاتيح تفتح أو تُغلق: تتبعها القائمةُ إلى آخرها.
+  ///
+  /// و`Scaffold` يُقصّر الجسمَ بقدرها، لكنّ موضعَ التمرير يبقى كما كان —
+  /// فتختفي آخرُ الرسائل خلفها. و`didChangeMetrics` تُطلق مع كلّ تغيّرٍ في
+  /// قياسات النافذة، ومنها ارتفاعُ اللوحة.
+  @override
+  void didChangeMetrics() {
+    super.didChangeMetrics();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _toEnd());
+  }
+
+  /// إلى آخر المحادثة.
+  void _toEnd() {
+    if (!_scroll.hasClients) return;
+    _scroll.jumpTo(_scroll.position.maxScrollExtent);
+  }
+
+  /// الفراغُ فوق رسالةٍ — `gapAbove` في `demoChatModel.ts` حرفاً بحرف:
+  ///
+  /// > *The room above a message when the seed gives none: 2 px under a
+  /// > message from the same side, 12 px after anything else.*
+  ///
+  /// والأوّلُ 16، والملاحظةُ صفر، ونصٌّ بعد نصٍّ من الجهة نفسِها 2 — وما
+  /// سواه 12. وكانت الرسائلُ كلُّها متلاصقةً: `MessageRowV2.gap` تُهمل
+  /// فتبقى على صفرها.
+  double _gapAbove(int index, bool isMine) {
+    if (index <= 1) return 16;
+    final bool sameSide = _mineAt[index] == _mineAt[index - 1];
+    final bool bothText =
+        (_textAt[index] ?? true) && (_textAt[index - 1] ?? true);
+    if (sameSide && bothText) return 2;
+    return 12;
+  }
+
+  /// جهةُ كلّ صفٍّ ونوعُه — يملؤهما [_row] وهو يبني، فيقرأ الفراغُ ما قبله.
+  final Map<int, bool> _mineAt = <int, bool>{};
+  final Map<int, bool> _textAt = <int, bool>{};
+
   /// صفٌّ برقمه: الرقمُ هو ما يُميّز صاحبَ القائمة المفتوحة.
-  Widget _row(int index, bool isMine, Widget child, {bool isWide = false}) {
+  Widget _row(
+    int index,
+    bool isMine,
+    Widget child, {
+    bool isWide = false,
+    bool isText = true,
+  }) {
+    _mineAt[index] = isMine;
+    _textAt[index] = isText;
     return _Row(
       index: index,
       isMine: isMine,
       isWide: isWide,
+      gap: _gapAbove(index, isMine),
       menuOpen: _menuAt == index,
       onHold: () => setState(() => _menuAt = index),
       onCloseMenu: () => setState(() => _menuAt = null),
@@ -160,7 +206,7 @@ class _DemoConversationScreenState extends State<DemoConversationScreen> {
         SizedBox(height: 10.h),
 
         _row(
-          4,
+          1,
           false,
           ChatBubbleV2(
             text: DemoMessages.in1,
@@ -169,7 +215,7 @@ class _DemoConversationScreenState extends State<DemoConversationScreen> {
           ),
         ),
         _row(
-          5,
+          2,
           false,
           ChatBubbleV2(
             text: DemoMessages.in2,
@@ -178,7 +224,7 @@ class _DemoConversationScreenState extends State<DemoConversationScreen> {
           ),
         ),
         _row(
-          6,
+          3,
           false,
           ChatBubbleV2(
             text: DemoMessages.in3,
@@ -188,7 +234,7 @@ class _DemoConversationScreenState extends State<DemoConversationScreen> {
         ),
 
         _row(
-          7,
+          4,
           true,
           ChatBubbleV2(
             text: DemoMessages.out1,
@@ -198,7 +244,7 @@ class _DemoConversationScreenState extends State<DemoConversationScreen> {
           ),
         ),
         _row(
-          8,
+          5,
           true,
           ChatBubbleV2(
             text: DemoMessages.out2,
@@ -208,7 +254,7 @@ class _DemoConversationScreenState extends State<DemoConversationScreen> {
           ),
         ),
         _row(
-          9,
+          6,
           true,
           ChatBubbleV2(
             text: DemoMessages.out3,
@@ -220,8 +266,9 @@ class _DemoConversationScreenState extends State<DemoConversationScreen> {
 
         // الصورةُ داخل المحادثة — `photo-message.jpg` من الملفّ نفسِه.
         _row(
-          10,
+          7,
           false,
+          isText: false,
           PhotoMessageV2(
             image: Image.asset(DemoChatPhotos.photoMessage, fit: BoxFit.cover),
             time: DemoChatNumbers.messageTime,
@@ -231,8 +278,9 @@ class _DemoConversationScreenState extends State<DemoConversationScreen> {
 
         // بطاقةُ مكالمةٍ فائتة، ثمّ أخرى تحتها ملاحظةُ الملفّ.
         _row(
-          1,
+          8,
           false,
+          isText: false,
           const CallCardV2(
             tone: CallCardTone.missed,
             title: 'Missed Call',
@@ -242,8 +290,9 @@ class _DemoConversationScreenState extends State<DemoConversationScreen> {
           ),
         ),
         _row(
-          2,
+          9,
           true,
+          isText: false,
           const CallCardV2(
             tone: CallCardTone.outgoing,
             title: 'Outgoing Call',
@@ -257,7 +306,7 @@ class _DemoConversationScreenState extends State<DemoConversationScreen> {
 
         // اقتباسٌ وردُّه.
         _row(
-          11,
+          10,
           true,
           QuotedMessageV2(
             text: DemoMessages.quoted,
@@ -265,7 +314,7 @@ class _DemoConversationScreenState extends State<DemoConversationScreen> {
           ),
         ),
         _row(
-          12,
+          11,
           true,
           ChatBubbleV2(
             text: DemoMessages.reply,
@@ -282,7 +331,7 @@ class _DemoConversationScreenState extends State<DemoConversationScreen> {
         // ملفّاً أو رابطاً لتشغّله، والديمو لا ملفَّ عنده ولا شبكة. فتُحرَّك
         // الموجةُ بمؤقّتٍ محلّيّ — والمعروضُ هو المعروض: الموجةُ تمتلئ والمدّةُ
         // تنقص كما في الويب.
-        _row(3, false, const _DemoVoiceMessage()),
+        _row(12, false, const _DemoVoiceMessage(), isText: false),
 
         _row(
           13,
@@ -392,10 +441,12 @@ class _Row extends StatelessWidget {
     required this.onHold,
     required this.onCloseMenu,
     required this.onReply,
+    required this.gap,
     this.isWide = false,
   });
 
   final int index;
+  final double gap;
   final bool isMine;
   final Widget child;
   final bool menuOpen;
@@ -409,6 +460,7 @@ class _Row extends StatelessWidget {
     return MessageRowV2(
       isMine: isMine,
       isWide: isWide,
+      gap: gap,
       isLifted: menuOpen,
       onReply: onReply,
       onHold: onHold,

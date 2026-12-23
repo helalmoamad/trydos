@@ -646,7 +646,14 @@ class _AuthLogoMarkState extends State<AuthLogoMark>
     } else {
       _run.forward(from: 0);
     }
-    if (_endless || _index >= _steps.length) return;
+    // **وآخرُ خطوةٍ في قائمةٍ لا تُكرَّر تثبت على مفتاحها الأخير.**
+    //
+    // وكانت الساعةُ تُقدّم `_index` إلى ما بعد القائمة، فتصير الخطوةُ
+    // `LogoPattern.none` ويعود الإطارُ إلى `LogoFrame()` الافتراضيّ — فتقفز
+    // العلامةُ إلى حالِ ما قبل البناء بعد ثلاث ثوانٍ، وتبدو النقطتان
+    // ساكنتين. والويبُ يقول: *«No loop: the built mark simply stays»* —
+    // فالبناءُ يقف على آخره، و`forward` تنتهي عند 1 فيبقى الإطارُ الأخير.
+    if (_endless || _index + 1 >= _steps.length) return;
     _hand = Timer(
       Duration(milliseconds: (math.max(1, step.seconds) * 1000).round()),
       () {
