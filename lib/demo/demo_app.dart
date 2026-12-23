@@ -185,7 +185,10 @@ class _DemoHomeState extends State<DemoHome> {
 
   Widget _body() {
     return switch (_screen) {
-      DemoScreen.chat => DemoChatListScreen(onOpenConversation: _go),
+      DemoScreen.chat => DemoChatListScreen(
+        onOpenConversation: _go,
+        onOpenCall: () => _go(DemoScreen.chatCall),
+      ),
       DemoScreen.chatConversation => DemoConversationScreen(
         onBack: () => _go(DemoScreen.chat),
         onOpenContact: () => _go(DemoScreen.chatContact),

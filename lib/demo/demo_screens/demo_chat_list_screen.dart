@@ -15,13 +15,21 @@ import 'package:trydos/demo/demo_app.dart';
 import 'package:trydos/demo/demo_data/demo_chat_data.dart';
 import 'package:trydos/features/chat/presentation/pages/chat_list_design.dart';
 import 'package:trydos/features/chat/presentation/widgets/chat_v2/chat_list_header_v2.dart';
+import 'package:trydos/features/chat/presentation/widgets/chat_v2/call_row_v2.dart';
 import 'package:trydos/features/chat/presentation/widgets/chat_v2/chat_row_v2.dart';
 import 'package:trydos/features/chat/presentation/widgets/chat_v2/chat_swipe_row_v2.dart';
 
 class DemoChatListScreen extends StatefulWidget {
-  const DemoChatListScreen({super.key, required this.onOpenConversation});
+  const DemoChatListScreen({
+    super.key,
+    required this.onOpenConversation,
+    required this.onOpenCall,
+  });
 
   final void Function(DemoScreen) onOpenConversation;
+
+  /// لمسُ صفّ مكالمةٍ يفتح شاشةَ المكالمة — كما في الويب.
+  final VoidCallback onOpenCall;
 
   @override
   State<DemoChatListScreen> createState() => _DemoChatListScreenState();
@@ -70,11 +78,7 @@ class _DemoChatListScreenState extends State<DemoChatListScreen> {
               chatsCount: DemoChatNumbers.chatsCount,
               callsCount: DemoChatNumbers.callsCount,
             ),
-            Expanded(
-              child: _tab == ChatListTabV2.chats
-                  ? _chats()
-                  : const SizedBox.shrink(),
-            ),
+            Expanded(child: _tab == ChatListTabV2.chats ? _chats() : _calls()),
           ],
         ),
       ),
@@ -131,4 +135,36 @@ class _DemoChatListScreenState extends State<DemoChatListScreen> {
     ChatSwipeActionV2.unread => 'Unread',
     ChatSwipeActionV2.pin => 'Pin',
   };
+
+  /// سجلُّ المكالمات — لوح `Home Page – 43`، أربعةُ صفوفٍ بحالاتها.
+  ///
+  /// وكان التبويبُ يُعيد فراغاً. والبيانات في [kDemoCallRows] من ملفّ الويب،
+  /// والصفُّ هو [CallRowFaceV2] نفسُه الذي يستعمله التطبيق.
+  Widget _calls() {
+    return ListView.separated(
+      padding: EdgeInsets.only(top: ChatListDesign.rowGap.h),
+      itemCount: kDemoCallRows.length,
+      separatorBuilder: (_, __) => SizedBox(height: ChatListDesign.rowGap.h),
+      itemBuilder: (BuildContext context, int index) {
+        final DemoCallRow row = kDemoCallRows[index];
+        return CallRowFaceV2(
+          kind: switch (row.kind) {
+            DemoCallKind.missed => CallRowKindV2.missed,
+            DemoCallKind.incoming => CallRowKindV2.incoming,
+            DemoCallKind.noAnswer => CallRowKindV2.noAnswer,
+          },
+          name: DemoContact.name,
+          time: DemoChatNumbers.rowTime,
+          label: switch (row.kind) {
+            DemoCallKind.missed => 'Missed Call',
+            DemoCallKind.incoming => 'Incoming Call',
+            DemoCallKind.noAnswer => 'No Answer',
+          },
+          minutesLabel: row.minutes == null ? null : '${row.minutes} Min',
+          photo: Image.asset(DemoChatPhotos.contact, fit: BoxFit.cover),
+          onTap: () => widget.onOpenCall(),
+        );
+      },
+    );
+  }
 }

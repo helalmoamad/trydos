@@ -14,6 +14,8 @@ import 'package:trydos/features/chat/presentation/widgets/chat_v2/chat_bubble_v2
 import 'package:trydos/features/chat/presentation/widgets/chat_v2/composer_v2.dart';
 import 'package:trydos/features/chat/presentation/widgets/chat_v2/chat_messages_v2.dart';
 import 'package:trydos/features/chat/presentation/widgets/chat_v2/conversation_header.dart';
+import 'package:trydos/features/chat/presentation/widgets/chat_v2/message_menu_v2.dart';
+import 'package:trydos/features/chat/presentation/widgets/chat_v2/message_row_v2.dart';
 import 'package:trydos/features/chat/presentation/widgets/chat_v2/voice_message_v2.dart';
 
 class DemoConversationScreen extends StatefulWidget {
@@ -37,18 +39,35 @@ class DemoConversationScreen extends StatefulWidget {
 
 class _DemoConversationScreenState extends State<DemoConversationScreen> {
   final TextEditingController _composer = TextEditingController();
+  final ScrollController _scroll = ScrollController();
   bool _attachOpen = false;
+
+  /// الصفُّ الذي فُتحت قائمتُه بالضغط المطوّل، أو `null`.
+  int? _menuAt;
+
+  /// الرسالةُ المُقتبَسةُ فوق حقل الكتابة بعد «ردّ» — أو `null`.
+  ComposerContext? _replyTo;
 
   @override
   void initState() {
     super.initState();
     // يُعاد البناءُ مع أوّل حرفٍ وآخره: زرُّ الإرسال يحلّ محلّ الميكروفون.
     _composer.addListener(() => setState(() {}));
+    // **آخرُ رسالةٍ فوق حقل الكتابة مباشرةً.**
+    //
+    // القائمةُ تبدأ من الأعلى، فكانت آخرُ الرسائل تقع خلف الحقل. والمحادثةُ
+    // تُفتح عند آخرها كما في كلّ تطبيق.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scroll.hasClients) {
+        _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      }
+    });
   }
 
   @override
   void dispose() {
     _composer.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -86,6 +105,9 @@ class _DemoConversationScreenState extends State<DemoConversationScreen> {
             ComposerV2(
               controller: _composer,
               hintText: 'Message',
+              // الاقتباسُ فوق الحقل بعد «ردّ» — كما يرسمه اللوح.
+              context: _replyTo,
+              onCloseContext: () => setState(() => _replyTo = null),
               hasText: _composer.text.trim().isNotEmpty,
               isAttachOpen: _attachOpen,
               onToggleAttach: () => setState(() => _attachOpen = !_attachOpen),
@@ -108,30 +130,56 @@ class _DemoConversationScreenState extends State<DemoConversationScreen> {
     );
   }
 
+  /// صفٌّ برقمه: الرقمُ هو ما يُميّز صاحبَ القائمة المفتوحة.
+  Widget _row(int index, bool isMine, Widget child, {bool isWide = false}) {
+    return _Row(
+      index: index,
+      isMine: isMine,
+      isWide: isWide,
+      menuOpen: _menuAt == index,
+      onHold: () => setState(() => _menuAt = index),
+      onCloseMenu: () => setState(() => _menuAt = null),
+      onReply: () => setState(
+        () => _replyTo = ComposerReply(
+          name: isMine ? 'You' : DemoContact.name,
+          text: DemoMessages.quoted,
+        ),
+      ),
+      child: child,
+    );
+  }
+
   /// رسائلُ اللوح بترتيبه: واردةٌ ثمّ صادرةٌ ثمّ صورةٌ ثمّ بطاقتا مكالمةٍ
   /// ثمّ اقتباسٌ وردٌّ ثمّ رسالةٌ صوتيّة.
   Widget _messages() {
     return ListView(
+      controller: _scroll,
       padding: EdgeInsets.fromLTRB(12.w, 8.h, 12.w, 24.h),
       children: <Widget>[
         ChatSidePhotosRow(contactPhoto: _contactPhoto, myPhoto: _myPhoto),
         SizedBox(height: 10.h),
 
-        _In(
+        _row(
+          4,
+          false,
           ChatBubbleV2(
             text: DemoMessages.in1,
             time: DemoChatNumbers.messageTime,
             isMine: false,
           ),
         ),
-        _In(
+        _row(
+          5,
+          false,
           ChatBubbleV2(
             text: DemoMessages.in2,
             time: DemoChatNumbers.messageTime,
             isMine: false,
           ),
         ),
-        _In(
+        _row(
+          6,
+          false,
           ChatBubbleV2(
             text: DemoMessages.in3,
             time: DemoChatNumbers.messageTime,
@@ -139,7 +187,9 @@ class _DemoConversationScreenState extends State<DemoConversationScreen> {
           ),
         ),
 
-        _Out(
+        _row(
+          7,
+          true,
           ChatBubbleV2(
             text: DemoMessages.out1,
             time: DemoChatNumbers.messageTime,
@@ -147,7 +197,9 @@ class _DemoConversationScreenState extends State<DemoConversationScreen> {
             status: BubbleStatus.sent,
           ),
         ),
-        _Out(
+        _row(
+          8,
+          true,
           ChatBubbleV2(
             text: DemoMessages.out2,
             time: DemoChatNumbers.messageTime,
@@ -155,7 +207,9 @@ class _DemoConversationScreenState extends State<DemoConversationScreen> {
             status: BubbleStatus.delivered,
           ),
         ),
-        _Out(
+        _row(
+          9,
+          true,
           ChatBubbleV2(
             text: DemoMessages.out3,
             time: DemoChatNumbers.messageTime,
@@ -165,7 +219,9 @@ class _DemoConversationScreenState extends State<DemoConversationScreen> {
         ),
 
         // الصورةُ داخل المحادثة — `photo-message.jpg` من الملفّ نفسِه.
-        _In(
+        _row(
+          10,
+          false,
           PhotoMessageV2(
             image: Image.asset(DemoChatPhotos.photoMessage, fit: BoxFit.cover),
             time: DemoChatNumbers.messageTime,
@@ -174,8 +230,10 @@ class _DemoConversationScreenState extends State<DemoConversationScreen> {
         ),
 
         // بطاقةُ مكالمةٍ فائتة، ثمّ أخرى تحتها ملاحظةُ الملفّ.
-        const _In(
-          CallCardV2(
+        _row(
+          1,
+          false,
+          const CallCardV2(
             tone: CallCardTone.missed,
             title: 'Missed Call',
             subtitle: '${DemoMessages.rings} Rings',
@@ -183,8 +241,10 @@ class _DemoConversationScreenState extends State<DemoConversationScreen> {
             isMine: false,
           ),
         ),
-        const _Out(
-          CallCardV2(
+        _row(
+          2,
+          true,
+          const CallCardV2(
             tone: CallCardTone.outgoing,
             title: 'Outgoing Call',
             subtitle: '${DemoMessages.minutes} Min',
@@ -196,13 +256,17 @@ class _DemoConversationScreenState extends State<DemoConversationScreen> {
         const ChatNoteV2(text: DemoMessages.note),
 
         // اقتباسٌ وردُّه.
-        _Out(
+        _row(
+          11,
+          true,
           QuotedMessageV2(
             text: DemoMessages.quoted,
             time: DemoChatNumbers.messageTime,
           ),
         ),
-        _Out(
+        _row(
+          12,
+          true,
           ChatBubbleV2(
             text: DemoMessages.reply,
             time: DemoChatNumbers.messageTime,
@@ -218,9 +282,11 @@ class _DemoConversationScreenState extends State<DemoConversationScreen> {
         // ملفّاً أو رابطاً لتشغّله، والديمو لا ملفَّ عنده ولا شبكة. فتُحرَّك
         // الموجةُ بمؤقّتٍ محلّيّ — والمعروضُ هو المعروض: الموجةُ تمتلئ والمدّةُ
         // تنقص كما في الويب.
-        const _In(_DemoVoiceMessage()),
+        _row(3, false, const _DemoVoiceMessage()),
 
-        _In(
+        _row(
+          13,
+          false,
           ChatBubbleV2(
             text: DemoMessages.last,
             time: DemoChatNumbers.messageTime,
@@ -313,28 +379,66 @@ class _DemoStatusLine extends StatelessWidget {
   }
 }
 
-/// رسالةٌ واردة — إلى اليسار دائماً، في كلّ اللغات.
-class _In extends StatelessWidget {
-  const _In(this.child);
+/// صفُّ رسالةٍ كامل — الردُّ بالسحب والقائمةُ بالضغط المطوّل.
+///
+/// وكانت الفقاعاتُ تُرسم عاريةً، فلا ردَّ ولا تفاعل: [MessageRowV2] هي التي
+/// تحمل `onReply` و`onHold` و`menuBuilder`، وهي ما تستعمله الشاشةُ الحقيقيّة.
+class _Row extends StatelessWidget {
+  const _Row({
+    required this.index,
+    required this.isMine,
+    required this.child,
+    required this.menuOpen,
+    required this.onHold,
+    required this.onCloseMenu,
+    required this.onReply,
+    this.isWide = false,
+  });
 
+  final int index;
+  final bool isMine;
   final Widget child;
+  final bool menuOpen;
+  final VoidCallback onHold;
+  final VoidCallback onCloseMenu;
+  final VoidCallback onReply;
+  final bool isWide;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.only(bottom: 8.h),
-    child: Align(alignment: Alignment.centerLeft, child: child),
-  );
-}
+  Widget build(BuildContext context) {
+    return MessageRowV2(
+      isMine: isMine,
+      isWide: isWide,
+      isLifted: menuOpen,
+      onReply: onReply,
+      onHold: onHold,
+      onCloseMenu: onCloseMenu,
+      menuBuilder: !menuOpen
+          ? null
+          : (Rect hole, double screenWidth) => MessageMenuV2(
+              isMine: isMine,
+              canEdit: isMine,
+              canForward: true,
+              hole: hole,
+              screenWidth: screenWidth,
+              onPick: (MessageMenuAction a) {
+                if (a == MessageMenuAction.reply) onReply();
+                onCloseMenu();
+              },
+              labelOf: _labelOf,
+            ),
+      child: child,
+    );
+  }
 
-/// رسالةٌ أرسلتُها — إلى اليمين دائماً.
-class _Out extends StatelessWidget {
-  const _Out(this.child);
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.only(bottom: 8.h),
-    child: Align(alignment: Alignment.centerRight, child: child),
-  );
+  /// أسماءُ القائمة بترتيب الملفّ — `MENU_ACTIONS` في `demoChat.ts`.
+  static String _labelOf(MessageMenuAction a) => switch (a) {
+    MessageMenuAction.reply => 'Replay',
+    MessageMenuAction.copy => 'copy',
+    MessageMenuAction.category => 'Category',
+    MessageMenuAction.delete => 'Delete',
+    MessageMenuAction.edit => 'Edit',
+    MessageMenuAction.remind => 're-remind',
+    MessageMenuAction.forward => 'Forward',
+  };
 }
