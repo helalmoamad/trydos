@@ -122,6 +122,25 @@
     },
     {
       "client_info": {
+        "mobilesdk_app_id": "1:817506223106:android:da5672f636f8284482131b",
+        "android_client_info": {
+          "package_name": "com.trydos.delivery"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCHW9v3OeTVyxDG3nEIVuXj3FIvkMR7X7g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:817506223106:android:28ea5e0de1f196c382131b",
         "android_client_info": {
           "package_name": "com.trydos.www"

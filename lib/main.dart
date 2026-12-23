@@ -58,6 +58,7 @@ import 'features/chat/presentation/manager/chat_event.dart';
 //
 // فحين يكتمل: `true`، ثمّ يُحذف هذا المفتاحُ وصفحةُ التسجيل القديمة.
 const bool kNewLoginReady = true;
+/////////
 
 @pragma('vm:entry-point')
 showCallKitIncoming(

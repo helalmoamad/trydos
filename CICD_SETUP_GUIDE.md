@@ -6,7 +6,7 @@ it to Google Play. No one touches a laptop to ship.
 
 Written for someone who already has an app live on the store and builds it by
 hand today.
-
+/
 **What you need before you start**
 
 - The app already published once on Google Play, by hand. The first upload

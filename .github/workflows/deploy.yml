@@ -110,7 +110,7 @@ jobs:
           MARKETGo_URL="https://trydosv3.ramaaz.dev/"
           STORY_URL="https://trydo-storyv3.ramaaz.dev"
           CHAT_NEST_URL="https://trydoschatnestv3.ramaaz.dev"
-          ELASTIC_URL="https://recomende_elasticsearch_engin_staging.ramaaz.dev"
+          ELASTIC_URL="https://recomende_elasticsearch_engin_developv3.ramaaz.dev"
           WEB_CALLS_URL="https://new-trydosv3.ramaaz.dev"
           WALLET_URL="https://rdb-developv3.ramaaz.dev"
           WEB_CALLS_NEST_URL="https://trydos-front-git-new-chat-nestjs-backend-trydos-front-team.vercel.app"
