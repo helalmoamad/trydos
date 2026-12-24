@@ -215,6 +215,17 @@ class ChatBloc extends HydratedBloc<ChatEvent, ChatState> {
   /// جلبٌ لا يجوز إسقاطه وصل والجلبُ مشغول — يُعاد ما إن يفرغ.
   bool _refreshAgainWhenDone = false;
 
+  /// يُطلق الجلبَ المؤجَّل إن كان ينتظر، ويقول هل أطلقه.
+  ///
+  /// ويُنادى من **كلّ** مخرجٍ لجلب المحادثات — النجاحِ والفشلِ والخروجِ
+  /// المبكر. فمخرجٌ واحدٌ يُغفله يُسقط خبراً لا يأتي مرّتين.
+  bool _resumePendingRefresh() {
+    if (!_refreshAgainWhenDone) return false;
+    _refreshAgainWhenDone = false;
+    add(const GetChatsEvent(limit: 10, forced: true));
+    return true;
+  }
+
   FutureOr<void> _onClearChatEvent(
     ClearChatEvent event,
     Emitter<ChatState> emit,
@@ -1614,12 +1625,7 @@ class ChatBloc extends HydratedBloc<ChatEvent, ChatState> {
         emit(state.copyWith(getChatsStatus: GetChatsStatus.failure));
         // الجلبُ المؤجَّل يُعاد هنا أيضاً: فشلُ هذا الطلب لا يُسقط خبراً
         // ينتظره — انظر [GetChatsEvent.forced].
-        final bool pending = _refreshAgainWhenDone;
-        _refreshAgainWhenDone = false;
-        if (pending) {
-          add(const GetChatsEvent(limit: 10, forced: true));
-          return;
-        }
+        if (_resumePendingRefresh()) return;
         if (ErrorManager.shouldRetry('GetChatsEvent', l.statusCode)) {
           add(const GetChatsEvent(limit: 10));
           ErrorManager.incrementRetry('GetChatsEvent');
@@ -1640,6 +1646,14 @@ class ChatBloc extends HydratedBloc<ChatEvent, ChatState> {
               (state.sendMessageStatus == SendMessageStatus.loading ||
                   state.receiveMessageStatus == ReceiveMessageStatus.loading)) {
             emit(state.copyWith(getChatsStatus: GetChatsStatus.success));
+            // **والمؤجَّلُ يُعاد من هنا أيضاً.**
+            //
+            // فجلبٌ عاديٌّ يخرج من هذا الباب، وكان المؤجَّلُ يُفحص في آخر
+            // الدالّة وحدَها — فيضيع. وهذا أرجحُ ما يقع داخل محادثةٍ مفتوحة:
+            // رسالةٌ تُرسَل أو تَرِد، فيخرج الجلبُ الجاري من هنا، ويبقى خبرُ
+            // الحظر منتظراً أوّلَ تحديثٍ تالٍ — فلا يتبدّل حقلُ الكتابة
+            // لحظةَ الإشعار.
+            _resumePendingRefresh();
             return;
           }
           if (kDebugMode)
@@ -1754,10 +1768,7 @@ class ChatBloc extends HydratedBloc<ChatEvent, ChatState> {
         // «المؤرشفة» صفراً وإن وُجدت.
         add(const GetArchivedChatsEvent());
         // وجلبٌ وصل والجلبُ مشغولٌ يُعاد الآن — انظر [GetChatsEvent.forced].
-        if (_refreshAgainWhenDone) {
-          _refreshAgainWhenDone = false;
-          add(const GetChatsEvent(limit: 10, forced: true));
-        }
+        _resumePendingRefresh();
         getContactsAfterSavingItAndGettingChannels();
       },
     );
