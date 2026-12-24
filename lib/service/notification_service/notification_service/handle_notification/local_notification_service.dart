@@ -45,6 +45,23 @@ import 'package:trydos/common/helper/dev_log.dart';
 ///
 /// موضعها هنا لا في `base_page`: يستعملها معالج الخلفية في `main.dart` أيضاً،
 /// وهو لا يستورد `base_page` (بل العكس).
+/// هل هذا إشعارُ تبدّلِ عضويّةِ قناة — حظرٌ وقع أو فُكّ؟
+///
+/// حمولتُه `{"type": "ChannelMembershipChangedEvent", "data": "{}"}`: النوعُ
+/// في **المظروف الخارجيّ**، والجسمُ `{}` فارغٌ عن قصد — الخبرُ هو أنّ شيئاً
+/// تبدّل، وما تبدّل يُقرأ من الخادم.
+///
+/// فلا يصحّ فحصُه بـ`body['type']` كبقيّة الأحداث: ذاك يعود `null` فيسقط
+/// الحدثُ إلى آخرِ السلسلة ويُعامَل **رسالةً جديدة** — و`Message.fromJson`
+/// على `null` ترفع `type 'Null' is not a subtype of type
+/// 'Map<String, dynamic>'`. وهذا ما وقع.
+///
+/// ويُفحص المظروفُ والجسمُ معاً: فالخادمُ قد ينقله إلى الجسم يوماً، كما هو
+/// حالُ بقيّة الأحداث.
+bool isChannelMembershipChanged(Map envelope, Map body) =>
+    envelope['type'] == 'ChannelMembershipChangedEvent' ||
+    body['type'] == 'ChannelMembershipChangedEvent';
+
 bool isMessageReminderNotification(Map envelope, Map body) {
   if (envelope['type'] == 'MessageReminderEvent') return true;
   final dynamic payload = body['payload'];

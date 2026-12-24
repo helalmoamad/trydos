@@ -174,6 +174,8 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
     );
     // نوعه في المظروف الخارجي لا في الجسم — انظر `isMessageReminderNotification`.
     // يُفحص قبل السلسلة لئلّا يسقط إلى `else` الأخير فيُعامَل كرسالة جديدة.
+    // تبدّلُ عضويّةِ قناة — صامتٌ لا يُعرض منه شيء، ونوعُه في المظروف.
+    if (isChannelMembershipChanged(message.data, remoteMessage)) return;
     if (isMessageReminderNotification(message.data, remoteMessage)) {
       LocalNotificationService().showReminderNotification(remoteMessage);
       return;

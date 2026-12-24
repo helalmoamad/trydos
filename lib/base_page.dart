@@ -1281,6 +1281,13 @@ class _BasePageState extends State<BasePage> with WidgetsBindingObserver {
       // يُفحص هنا قبل السلسلة: لو تُرك لها لسقط إلى `else` الأخير فعُومل
       // كرسالة جديدة، وهناك `remoteMessage['message']` معدوم فيرمي
       // «Null is not a subtype of Map<String, dynamic>».
+      // تبدّلُ عضويّةِ قناة: نوعُه في المظروف الخارجيّ وجسمُه `{}` فارغ —
+      // فيُفحص قبل السلسلة كما يُفحص التذكير، وإلّا سقط إلى آخرها فعومل
+      // رسالةً جديدةً وانهار على `message` المعدوم.
+      if (isChannelMembershipChanged(event.data, remoteMessage)) {
+        refreshChannelMemberships();
+        return;
+      }
       if (isMessageReminderNotification(event.data, remoteMessage)) {
         LocalNotificationService().showReminderNotification(remoteMessage);
         // التذكير انطلق فلم يعد «قادماً»: نصالح القائمة مع الخادم.
@@ -1516,6 +1523,15 @@ class _BasePageState extends State<BasePage> with WidgetsBindingObserver {
           ),
         );
       } else {
+        // آخرُ السلسلة يُعامل الحمولةَ رسالةً جديدة. ونوعٌ لا تعرفه السلسلةُ
+        // يصل إلى هنا بلا `message`، فترفع `fromJson` على `null`. ومعالجُ
+        // الخلفيّة يحرس هذا منذ البدء، وهذا الفرعُ لا — فاستُويا.
+        if (remoteMessage['message'] == null) {
+          devLog(
+            'ignored notification with no message: ${remoteMessage['type']}',
+          );
+          return;
+        }
         Message message = Message.fromJson(remoteMessage['message']);
         String prevMessageId = remoteMessage['prev_message_id'].toString();
         if (kDebugMode)
