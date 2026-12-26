@@ -62,6 +62,7 @@ import '../../../calls/presentation/utils/caller_info.dart';
 import '../../data/models/my_chats_response_model.dart';
 import '../manager/chat_bloc.dart';
 import '../manager/chat_event.dart';
+import '../manager/chat_block_status.dart';
 import '../manager/chat_state.dart';
 import '../widgets/chat_widgets/call_message.dart';
 import '../widgets/chat_widgets/no_image_widget.dart';
@@ -102,6 +103,16 @@ class SinglePageChat extends StatefulWidget {
 class _SinglePageChatState extends State<SinglePageChat> {
   final PrefsRepository _prefsRepository = GetIt.I<PrefsRepository>();
   late ChatBloc chatBloc;
+
+  /// هل حُظر هذا الحوار فيما تحمله [state]؟ — الحكمُ في [isChatBlocked].
+  ///
+  /// نفسُ حكمِ التصميم الجديد حرفاً بحرف: أيُّ عضوٍ محظورٍ يعني حواراً محظوراً،
+  /// ولا يُفرَّق بين أن أحظرَ أنا وأن أُحظَر.
+  ///
+  /// وكان هنا بحثٌ مكتوبٌ بيده **بلا حارسٍ في طرفه**: `pinnedChats.firstWhere`
+  /// بلا `orElse` ترفع استثناءً داخل `build` لحوارٍ ليس في القائمتين — وذاك
+  /// حالُ حوارٍ محلّيٍّ لم يؤكّده الخادمُ بعد.
+  bool _isBlockedIn(ChatState state) => isChatBlocked(state, widget.chatId);
 
   /// تهدئة البحث داخل المحادثة.
   ///
@@ -2334,25 +2345,24 @@ class _SinglePageChatState extends State<SinglePageChat> {
                 builder: (context, state) {
                   //                flutterToast.s
                   return BlocBuilder<ChatBloc, ChatState>(
+                    // **الحظرُ يُراقَب مباشرةً، لا بحالة زرّ الحظر.**
+                    //
+                    // فالشرطُ كان `blockOrDeleteBlockUserStatus` وحدَها، وتلك
+                    // لا تتبدّل إلّا حين أحظرُ أنا من هذه الشاشة. أمّا حظرُ
+                    // الطرف الآخر فيصل في `channelMembers` مع ردّ المحادثات
+                    // بعد إشعار `ChannelMembershipChangedEvent` — فتتبدّل
+                    // `chats` ولا تتبدّل تلك الحالة، فلا يُعاد البناءُ ويبقى
+                    // حقلُ الكتابة مفتوحاً أمام مَن حظرني وأنا في قلب الحوار.
+                    //
+                    // وهو إصلاحُ التصميم الجديد نفسُه، فاته أن هذا الفرعَ
+                    // القديم هو العامل حين `kDesignV2 == false`.
                     buildWhen: (p, c) =>
                         p.blockOrDeleteBlockUserStatus !=
-                        c.blockOrDeleteBlockUserStatus,
+                            c.blockOrDeleteBlockUserStatus ||
+                        _isBlockedIn(p) != _isBlockedIn(c),
                     builder: (context, chatState) {
                       //                flutterToast.s
-                      return (chatState.chats
-                                  .firstWhere(
-                                    (element) =>
-                                        (element.id == widget.chatId ||
-                                        element.localId == widget.chatId),
-                                    orElse: () =>
-                                        chatState.pinnedChats.firstWhere(
-                                          (element) =>
-                                              element.id == widget.chatId,
-                                        ),
-                                  )
-                                  .channelMembers
-                                  ?.any((element) => element.isBlocked == 1) ??
-                              false)
+                      return _isBlockedIn(chatState)
                           ? Container(
                               alignment: Alignment.center,
                               color: const Color.fromARGB(255, 236, 227, 227),
