@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:simple_image_cropper/simple_image_cropper.dart';
 
+import '../../../common/helper/image_rotation.dart';
 import '../../../generated/locale_keys.g.dart';
 
 /// شاشة قص صورة مشتركة — تُدفَع عبر [Navigator.push] وترجع الملف المقصوص،
@@ -20,9 +21,13 @@ class CropImageScreen extends StatefulWidget {
   State<CropImageScreen> createState() => _CropImageScreenState();
 }
 
-class _CropImageScreenState extends State<CropImageScreen> {
-  late ImageProvider _image;
+class _CropImageScreenState extends State<CropImageScreen>
+    with CropRotation<CropImageScreen> {
+  late final ImageProvider _image;
   final GlobalKey<SimpleImageCropperState> cropKey = GlobalKey();
+
+  @override
+  ImageProvider get originalImage => _image;
 
   @override
   void initState() {
@@ -81,20 +86,40 @@ class _CropImageScreenState extends State<CropImageScreen> {
           LocaleKeys.crop_image.tr(),
           style: const TextStyle(color: Colors.white),
         ),
+        actions: [
+          IconButton(
+            icon: isRotating
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      color: Colors.white,
+                      strokeWidth: 2,
+                    ),
+                  )
+                : const Icon(Icons.rotate_right, color: Colors.white),
+            onPressed: isRotating ? null : rotateQuarterTurn,
+          ),
+        ],
       ),
       floatingActionButton: FloatingActionButton(
         backgroundColor: Colors.green,
         child: const Icon(Icons.check, color: Colors.white),
-        onPressed: () async {
-          Image? image = await cropKey.currentState?.cropImage();
-          if (image == null) return;
-          final ui.Image uiImage = await convertImageProviderToUiImage(
-            image.image,
-          );
-          final File file = await convertImageToFile(uiImage);
-          if (!context.mounted) return;
-          Navigator.pop(context, file);
-        },
+        onPressed: isRotating
+            ? null
+            : () async {
+                final Image? image = await cropKey.currentState?.cropImage();
+                // بلا منطقةٍ محدّدةٍ لا يُعيد القاصُّ شيئاً. فإن كانت الصورةُ
+                // قد دُوِّرت فللمستخدمِ تغييرٌ يريد حفظَه، فنُعيد الصورةَ
+                // المُدارةَ كاملةً؛ وإلّا فلا شيءَ تغيّر ونبقى حيث كنّا.
+                if (image == null && quarterTurns == 0) return;
+                final ui.Image uiImage = await convertImageProviderToUiImage(
+                  image?.image ?? croppableImage,
+                );
+                final File file = await convertImageToFile(uiImage);
+                if (!context.mounted) return;
+                Navigator.pop(context, file);
+              },
       ),
       body: Stack(
         alignment: Alignment.center,
@@ -106,7 +131,7 @@ class _CropImageScreenState extends State<CropImageScreen> {
               key: cropKey,
               height: size.height,
               width: size.width,
-              image: _image,
+              image: croppableImage,
             ),
           ),
           Positioned(

@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:simple_image_cropper/simple_image_cropper.dart';
+import 'package:trydos/common/helper/image_rotation.dart';
 import 'package:trydos/core/utils/extensions/build_context.dart';
 import 'package:trydos/features/home/presentation/manager/categoryBloc/category_bloc.dart';
 import 'package:trydos/features/home/presentation/manager/categoryBloc/category_event.dart';
@@ -42,11 +43,15 @@ class CopperImage extends StatefulWidget {
   _CopperImageState createState() => _CopperImageState();
 }
 
-class _CopperImageState extends State<CopperImage> {
-  late ImageProvider _image;
+class _CopperImageState extends State<CopperImage>
+    with CropRotation<CopperImage> {
+  late final ImageProvider _image;
   late OrderBloc orderBloc;
   late CategoryBloc categoryBloc;
   final GlobalKey<SimpleImageCropperState> cropKey = GlobalKey();
+
+  @override
+  ImageProvider get originalImage => _image;
 
   @override
   void initState() {
@@ -100,39 +105,61 @@ class _CopperImageState extends State<CopperImage> {
 
     final Size size = MediaQuery.of(context).size;
     return Scaffold(
-      floatingActionButton: FloatingActionButton(
-        child: const Icon(Icons.crop),
-        onPressed: () async {
-          Image? image = await cropKey.currentState?.cropImage();
+      // زرّان في مسارٍ واحد، فلكلٍّ منهما وسمُ بطلٍ خاصّ — وإلّا تصادما على
+      // الوسمِ الافتراضيِّ نفسِه وسقط التطبيق.
+      floatingActionButton: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FloatingActionButton(
+            heroTag: 'copperImageRotate',
+            child: isRotating
+                ? const SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.rotate_right),
+            onPressed: isRotating ? null : rotateQuarterTurn,
+          ),
+          SizedBox(height: 12.h),
+          FloatingActionButton(
+            heroTag: 'copperImageCrop',
+            child: const Icon(Icons.crop),
+            onPressed: isRotating
+                ? null
+                : () async {
+                    Image? image = await cropKey.currentState?.cropImage();
 
-          final ui.Image uiImage = await convertImageProviderToUiImage(
-            image?.image ?? _image,
-          );
-          final File file = await convertImageToFile(uiImage);
+                    final ui.Image uiImage = await convertImageProviderToUiImage(
+                      image?.image ?? croppableImage,
+                    );
+                    final File file = await convertImageToFile(uiImage);
 
-          Navigator.pop(context);
-          if (widget.fromOrder ?? false) {
-            //  List<File?> files = widget.orderPhotos?.value ?? [];
-            //   files.add(file);
-            // widget.orderPhotos?.value = [...files];
-            orderBloc.add(UploadImagesForReturnProductEvent(file));
-            widget.visiblecamera?.value = false;
-            return;
-          }
-          if (widget.forSearchImage ?? false) {
-            categoryBloc.add(
-              ReplyFromGeminiEvent(
-                fromSearch: widget.fromSearch ?? true,
-                image: file,
-              ),
-            );
-            return;
-          }
-          widget.visibleNewImage?.value = true;
-          widget.visiblePersonPhoto?.value = file;
-          widget.visiblecamera?.value = false;
-          widget.visibleSave?.value = true;
-        },
+                    Navigator.pop(context);
+                    if (widget.fromOrder ?? false) {
+                      //  List<File?> files = widget.orderPhotos?.value ?? [];
+                      //   files.add(file);
+                      // widget.orderPhotos?.value = [...files];
+                      orderBloc.add(UploadImagesForReturnProductEvent(file));
+                      widget.visiblecamera?.value = false;
+                      return;
+                    }
+                    if (widget.forSearchImage ?? false) {
+                      categoryBloc.add(
+                        ReplyFromGeminiEvent(
+                          fromSearch: widget.fromSearch ?? true,
+                          image: file,
+                        ),
+                      );
+                      return;
+                    }
+                    widget.visibleNewImage?.value = true;
+                    widget.visiblePersonPhoto?.value = file;
+                    widget.visiblecamera?.value = false;
+                    widget.visibleSave?.value = true;
+                  },
+          ),
+        ],
       ),
       body: Stack(
         alignment: Alignment.center,
@@ -144,7 +171,7 @@ class _CopperImageState extends State<CopperImage> {
               key: cropKey,
               height: size.height,
               width: size.width,
-              image: _image,
+              image: croppableImage,
             ),
           ),
           Positioned(
