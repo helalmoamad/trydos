@@ -62,6 +62,7 @@ import '../../../calls/presentation/utils/caller_info.dart';
 import '../../data/models/my_chats_response_model.dart';
 import '../manager/chat_bloc.dart';
 import '../manager/chat_event.dart';
+import 'package:trydos/common/helper/media_url.dart';
 import '../manager/chat_block_status.dart';
 import '../manager/chat_state.dart';
 import '../widgets/chat_widgets/call_message.dart';
@@ -2758,7 +2759,8 @@ class _SinglePageChatState extends State<SinglePageChat> {
                 ? LocaleKeys.photo.tr()
                 : LocaleKeys.voice.tr()),
         imageUrl:
-            message.mediaMessageContent?.first.filePath ?? message.file?.path,
+            message.mediaMessageContent?.first.filePath.asMediaUrl ??
+            message.file?.path,
         time: message.createdAt,
       ),
     );

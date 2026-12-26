@@ -1431,9 +1431,8 @@ class _ChatInputFieldState extends ThemeState<ChatInputField>
                                                 }
                                                 FirebasePresence.sendUserTransaction(
                                                   channelId: widget.channelId,
-                                                  description: LocaleKeys
-                                                      .recording
-                                                      .tr(),
+                                                  description:
+                                                      LocaleKeys.recording,
                                                 );
                                                 await recorder.startRecorder(
                                                   toFile:
