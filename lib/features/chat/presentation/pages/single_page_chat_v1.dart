@@ -661,123 +661,66 @@ class _SinglePageChatState extends State<SinglePageChat> {
                                   } else {
                                     return BlocBuilder<ChatBloc, ChatState>(
                                       builder: (context, state) {
-                                        return state.userConnectedStatuse !=
-                                                    ' ' &&
-                                                DateTime.tryParse(
-                                                      state
-                                                          .userConnectedStatuse,
-                                                    ) !=
-                                                    null
-                                            ? DateTime.parse(
-                                                            state
-                                                                .userConnectedStatuse,
-                                                          )
-                                                          .subtract(
-                                                            Duration(
-                                                              minutes: duration,
-                                                            ),
-                                                          )
-                                                          .difference(
-                                                            DateTime.now()
-                                                                .toUtc(),
-                                                          )
-                                                          .inMinutes
-                                                          .abs() <=
-                                                      5
-                                                  ? MyTextWidget(
-                                                      "Online",
-                                                      overflow:
-                                                          TextOverflow.ellipsis,
-                                                      style: textTheme
-                                                          .titleMedium
-                                                          ?.mq
-                                                          .copyWith(
-                                                            color: const Color(
-                                                              0xff007CFF,
-                                                            ),
-                                                          ),
-                                                    )
-                                                  : Row(
-                                                      children: [
-                                                        MyTextWidget(
-                                                          "أخر ظهور ",
-                                                          overflow: TextOverflow
-                                                              .ellipsis,
-                                                          style: textTheme
-                                                              .titleMedium
-                                                              ?.mq
-                                                              .copyWith(
-                                                                color:
-                                                                    const Color(
-                                                                      0xff007CFF,
-                                                                    ),
-                                                              ),
-                                                        ),
-                                                        MyTextWidget(
-                                                          formatDate(
-                                                            DateTime.tryParse(
-                                                              state
-                                                                  .userConnectedStatuse,
-                                                            )!.subtract(
-                                                              Duration(
-                                                                minutes:
-                                                                    duration,
-                                                              ),
-                                                            ),
-                                                          ),
-                                                          overflow: TextOverflow
-                                                              .ellipsis,
-                                                          style: textTheme
-                                                              .titleMedium
-                                                              ?.mq
-                                                              .copyWith(
-                                                                color:
-                                                                    const Color(
-                                                                      0xff007CFF,
-                                                                    ),
-                                                              ),
-                                                        ),
-                                                        MyTextWidget(
-                                                          " الساعة ",
-                                                          overflow: TextOverflow
-                                                              .ellipsis,
-                                                          style: textTheme
-                                                              .titleMedium
-                                                              ?.mq
-                                                              .copyWith(
-                                                                color:
-                                                                    const Color(
-                                                                      0xff007CFF,
-                                                                    ),
-                                                              ),
-                                                        ),
-                                                        MyTextWidget(
-                                                          HelperFunctions.gettimesInFormat(
-                                                            DateTime.tryParse(
-                                                              state
-                                                                  .userConnectedStatuse,
-                                                            )!.subtract(
-                                                              Duration(
-                                                                minutes:
-                                                                    duration,
-                                                              ),
-                                                            ),
-                                                          ),
-                                                          overflow: TextOverflow
-                                                              .ellipsis,
-                                                          style: textTheme
-                                                              .titleMedium
-                                                              ?.mq
-                                                              .copyWith(
-                                                                color:
-                                                                    const Color(
-                                                                      0xff007CFF,
-                                                                    ),
-                                                              ),
-                                                        ),
-                                                      ],
-                                                    )
-                                            : const SizedBox.shrink();
+                                        // نصٌّ واحدٌ مترجَمٌ لا أربعةُ نصوصٍ
+                                        // مكتوبةٍ في الكود.
+                                        //
+                                        // كانت هنا «أخر ظهور» و«الساعة»
+                                        // بالعربيّة و«Online» بالإنجليزيّة،
+                                        // حروفاً في الكود لا مفاتيحَ ترجمة —
+                                        // فلا تتبدّل بلغة التطبيق أبداً. وهي
+                                        // شكوى «آخر ظهور يظهر بالعربي
+                                        // بالكردي والتركي» بعينها.
+                                        //
+                                        // والمفاتيحُ الثلاثةُ موجودةٌ مترجَمةً
+                                        // في اللغات الأربع أصلاً.
+                                        //
+                                        // وفي `Row` بلا `Flexible` لا تعمل
+                                        // `ellipsis`: لا حدَّ لعرضها تقصُّ
+                                        // عنده، فتاريخٌ طويلٌ يفيض عرضاً بلا
+                                        // قصّ. فنصٌّ واحدٌ يقصُّ نفسَه.
+                                        final DateTime? seen =
+                                            DateTime.tryParse(
+                                              state.userConnectedStatuse,
+                                            );
+                                        if (state.userConnectedStatuse ==
+                                                ' ' ||
+                                            seen == null) {
+                                          return const SizedBox.shrink();
+                                        }
+                                        // فارقُ ساعةِ الجهاز يُطرح هنا كما
+                                        // يُضاف عند النشر، فيتعادلان.
+                                        final DateTime shown = seen.subtract(
+                                          Duration(minutes: duration),
+                                        );
+                                        final TextStyle? style = textTheme
+                                            .titleMedium
+                                            ?.mq
+                                            .copyWith(
+                                              color: const Color(0xff007CFF),
+                                            );
+                                        if (shown
+                                                .difference(
+                                                  DateTime.now().toUtc(),
+                                                )
+                                                .inMinutes
+                                                .abs() <=
+                                            5) {
+                                          return MyTextWidget(
+                                            LocaleKeys.online_now.tr(),
+                                            overflow: TextOverflow.ellipsis,
+                                            maxLines: 1,
+                                            style: style,
+                                          );
+                                        }
+                                        return MyTextWidget(
+                                          '${LocaleKeys.last_seen.tr()} '
+                                          '${formatDate(shown)}'
+                                          ' ${LocaleKeys.at_oclock.tr()} '
+                                          '${HelperFunctions.gettimesInFormat(shown)}',
+                                          overflow: TextOverflow.ellipsis,
+                                          maxLines: 1,
+                                          style: style,
+                                        );
                                       },
                                     );
                                   }
