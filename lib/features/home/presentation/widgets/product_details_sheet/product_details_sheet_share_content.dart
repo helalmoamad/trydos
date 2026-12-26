@@ -52,18 +52,95 @@ class ProductDetailsSheetShareContent extends cupertino.StatefulWidget {
 
 class _ProductDetailsSheetShareContentState
     extends cupertino.State<ProductDetailsSheetShareContent> {
-  final ValueNotifier<List<Chat>> chats = ValueNotifier([]);
-  List<Chat> originalCopyOfChats = [];
+  /// نصُّ البحثِ الحاليّ.
+  ///
+  /// محفوظٌ في الحالةِ لا في `ValueNotifier` يُملأ أثناءَ البناء. فلوحةُ
+  /// المفاتيحِ تُغيّر `MediaQuery`، فتُعاد بناءُ اللوحةِ كلِّها، وكلُّ إعادةِ
+  /// بناءٍ كانت تُعيد تعيينَ القائمةِ كاملةً فتمحو نتيجةَ البحث.
+  String _query = '';
+
+  final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocus = FocusNode();
+  final GlobalKey _searchFieldKey = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    _searchFocus.addListener(_onSearchFocusChange);
+  }
+
+  @override
+  void dispose() {
+    _searchFocus.removeListener(_onSearchFocusChange);
+    _searchFocus.dispose();
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  /// يرفع حقلَ البحثِ إلى أعلى الجزءِ الظاهرِ حين تُفتح لوحةُ المفاتيح.
+  ///
+  /// فاللوحةُ تُغطّي أسفلَ الشاشة، ولوحُ المشاركةِ ملصَقٌ بأسفلِها — والنتائجُ
+  /// تقع تحتَ الحقلِ مباشرةً. فإن صار الحقلُ في أعلى ما يُرى، ظهرت النتائجُ
+  /// تحتَه في الحيّزِ الباقي فوقَ لوحةِ المفاتيح.
+  void _onSearchFocusChange() {
+    if (!_searchFocus.hasFocus) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final BuildContext? fieldContext = _searchFieldKey.currentContext;
+      if (fieldContext == null) return;
+      // والمحاذاةُ الافتراضيّةُ هي الحافّةُ العليا — وهي المطلوبةُ هنا.
+      Scrollable.ensureVisible(
+        fieldContext,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
+    });
+  }
+
+  void _dismissKeyboard() => _searchFocus.unfocus();
+
+  void _clearSearch() {
+    _searchController.clear();
+    setState(() => _query = '');
+    _dismissKeyboard();
+  }
+
+  /// يُرشّح المحادثاتِ بالاسمِ أو بالرقم.
+  List<Chat> _filtered(List<Chat> source) {
+    if (_query.isEmpty) return source;
+    final String needle = _query.toLowerCase();
+    final List<Chat> matched = [];
+    for (final Chat chat in source) {
+      final ChannelMember member = chat.channelMembers!.firstWhere(
+        (element) => element.userId != GetIt.I<PrefsRepository>().myChatId,
+      );
+      if ((chat.channelName ?? LocaleKeys.unknown_user.tr())
+              .toLowerCase()
+              .contains(needle) ||
+          (member.user?.mobilePhone ?? LocaleKeys.no_num.tr())
+              .toLowerCase()
+              .contains(needle)) {
+        matched.add(chat);
+      }
+    }
+    return matched;
+  }
 
   @override
   Widget build(BuildContext context) {
+    final double keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
     return ScrollConfiguration(
       behavior: const cupertino.CupertinoScrollBehavior(),
       child: ListView(
         controller: widget.scrollController,
         shrinkWrap: true,
         physics: const cupertino.ClampingScrollPhysics(),
-        padding: EdgeInsets.zero,
+        // سحبُ القائمةِ يُغلق لوحةَ المفاتيح — وهي أوّلُ حركةٍ يجرّبها
+        // المستخدمُ حين تحجب ما تحتَها.
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        // ومساحةٌ بقدرِ ارتفاعِ اللوحة، فيبقى في القائمةِ ما يكفي من امتدادٍ
+        // لرفعِ النتائجِ من خلفِها إلى الحيّزِ الظاهر.
+        padding: EdgeInsets.only(bottom: keyboardInset),
         children: [
           10.verticalSpace,
           Row(
@@ -110,33 +187,20 @@ class _ProductDetailsSheetShareContentState
                   horizontal: 20.w,
                 ).copyWith(bottom: 10.h),
                 child: AppTextField(
+                  key: _searchFieldKey,
+                  controller: _searchController,
+                  focusNode: _searchFocus,
                   filledColor: const Color(0xffF8F8F8),
                   bordersColor: const Color(0xffF8F8F8),
                   hintText: '${LocaleKeys.search.tr()}',
                   roundingCornersValue: 30,
-                  onChange: (String text) {
-                    if (text.isEmpty) {
-                      chats.value = originalCopyOfChats;
-                    } else {
-                      List<Chat> search = [];
-                      for (Chat chat in originalCopyOfChats) {
-                        ChannelMember member = chat.channelMembers!.firstWhere(
-                          (element) =>
-                              element.userId !=
-                              GetIt.I<PrefsRepository>().myChatId,
-                        );
-                        if ((chat.channelName ?? LocaleKeys.unknown_user.tr())
-                                .toLowerCase()
-                                .contains(text.toLowerCase()) ||
-                            (member.user?.mobilePhone ?? LocaleKeys.no_num.tr())
-                                .toLowerCase()
-                                .contains(text.toLowerCase())) {
-                          search.add(chat);
-                        }
-                      }
-                      chats.value = search;
-                    }
-                  },
+                  // مفتاحُ «بحث» في لوحةِ المفاتيحِ يُغلقها بدل أن يُنزل سطراً.
+                  textInputAction: TextInputAction.search,
+                  onFieldSubmitted: (_) => _dismissKeyboard(),
+                  // ولمسةٌ خارجَ الحقلِ تُغلقها كذلك: فلاتر لا تفعل هذا من
+                  // تلقاءِ نفسِها على الهاتف.
+                  onTapOutside: (_) => _dismissKeyboard(),
+                  onChange: (String text) => setState(() => _query = text),
                   textStyle: context.textTheme.titleMedium?.lq.copyWith(
                     color: const Color(0xff8D8D8D),
                   ),
@@ -150,6 +214,17 @@ class _ProductDetailsSheetShareContentState
                     ),
                     child: SvgPicture.asset(AppAssets.searchOutlinedSvg),
                   ),
+                  // مخرجٌ ظاهرٌ دائماً: يمسح البحثَ ويُغلق اللوحةَ معاً.
+                  suffixIcon: _query.isEmpty
+                      ? null
+                      : IconButton(
+                          icon: const Icon(
+                            Icons.close,
+                            size: 18,
+                            color: Color(0xff8D8D8D),
+                          ),
+                          onPressed: _clearSearch,
+                        ),
                 ),
               ),
             ),
@@ -158,8 +233,11 @@ class _ProductDetailsSheetShareContentState
               builder: (context, channelIds, _) {
                 return BlocBuilder<ChatBloc, ChatState>(
                   builder: (context, state) {
-                    chats.value = [...state.pinnedChats, ...state.chats];
-                    chats.value.sort((a, b) {
+                    final List<Chat> allChats = [
+                      ...state.pinnedChats,
+                      ...state.chats,
+                    ];
+                    allChats.sort((a, b) {
                       if ((a.messages?.isEmpty ?? true) &&
                           (b.messages?.isEmpty ?? true)) {
                         return 0;
@@ -174,60 +252,57 @@ class _ProductDetailsSheetShareContentState
                         a.messages!.first.createdAt!,
                       );
                     });
-                    originalCopyOfChats = chats.value;
-                    return ValueListenableBuilder<List<Chat>>(
-                      valueListenable: chats,
-                      builder: (context, chats, _) {
-                        final List<Chat> displayedChats = chats
-                            .getRange(0, min(10, chats.length))
-                            .toList();
-                        return Align(
-                          child: Wrap(
-                            children: List.generate(
-                              min(10, chats.length),
-                              (index) => ChatCardForShare(
-                                index: index,
-                                channelMember: displayedChats[index]
-                                    .channelMembers!
-                                    .firstWhere(
-                                      (member) =>
-                                          member.userId !=
-                                          GetIt.I<PrefsRepository>().myChatId,
-                                    ),
-                                onTap: () {
-                                  if (!widget.idsOfChatCardsToShare.value
-                                      .contains(
-                                        displayedChats[index].id.toString(),
-                                      )) {
-                                    widget.idsOfChatCardsToShare.value.add(
-                                      displayedChats[index].id.toString(),
-                                    );
-                                    //////////////////////////////
-                                    // FirebaseAnalyticsService
-                                    //     .logEventForSession(
-                                    //   eventName: AnalyticsEventsConst
-                                    //       .buttonClicked,
-                                    //   executedEventName:
-                                    //       AnalyticsButtonsEventNameConst
-                                    //           .shareWithChatButton,
-                                    // );
-                                  } else {
-                                    widget.idsOfChatCardsToShare.value.remove(
-                                      displayedChats[index].id.toString(),
-                                    );
-                                  }
-                                  widget.idsOfChatCardsToShare
-                                      // ignore: invalid_use_of_protected_member
-                                      .notifyListeners();
-                                },
-                                selected: channelIds.contains(
-                                  displayedChats[index].id.toString(),
+                    final List<Chat> matched = _filtered(allChats);
+                    final List<Chat> displayedChats = matched
+                        .getRange(0, min(10, matched.length))
+                        .toList();
+                    return Align(
+                      child: Wrap(
+                        children: List.generate(
+                          displayedChats.length,
+                          (index) => ChatCardForShare(
+                            index: index,
+                            channelMember: displayedChats[index]
+                                .channelMembers!
+                                .firstWhere(
+                                  (member) =>
+                                      member.userId !=
+                                      GetIt.I<PrefsRepository>().myChatId,
                                 ),
-                              ),
+                            onTap: () {
+                              // اختيارُ جهةٍ يعني انتهاءَ البحث، فلا داعيَ
+                              // لبقاءِ لوحةِ المفاتيحِ فوقَ بقيّةِ اللوح.
+                              _dismissKeyboard();
+                              if (!widget.idsOfChatCardsToShare.value.contains(
+                                displayedChats[index].id.toString(),
+                              )) {
+                                widget.idsOfChatCardsToShare.value.add(
+                                  displayedChats[index].id.toString(),
+                                );
+                                //////////////////////////////
+                                // FirebaseAnalyticsService
+                                //     .logEventForSession(
+                                //   eventName: AnalyticsEventsConst
+                                //       .buttonClicked,
+                                //   executedEventName:
+                                //       AnalyticsButtonsEventNameConst
+                                //           .shareWithChatButton,
+                                // );
+                              } else {
+                                widget.idsOfChatCardsToShare.value.remove(
+                                  displayedChats[index].id.toString(),
+                                );
+                              }
+                              widget.idsOfChatCardsToShare
+                                  // ignore: invalid_use_of_protected_member
+                                  .notifyListeners();
+                            },
+                            selected: channelIds.contains(
+                              displayedChats[index].id.toString(),
                             ),
                           ),
-                        );
-                      },
+                        ),
+                      ),
                     );
                   },
                 );

@@ -16,6 +16,7 @@ class AppTextField extends StatelessWidget {
     this.onEditingComplete,
     this.onChange,
     this.onFieldSubmitted,
+    this.onTapOutside,
     this.onSaved,
     this.maxLines,
     this.minLines,
@@ -68,6 +69,14 @@ class AppTextField extends StatelessWidget {
   final void Function()? onEditingComplete;
   final void Function(String val)? onChange;
   final void Function(String val)? onFieldSubmitted;
+
+  /// يُنادى عند النقرِ خارجَ الحقل.
+  ///
+  /// وتركُه فارغاً يُبقي سلوكَ فلاتر الافتراضيّ — وهو على أندرويد و iOS
+  /// **ألّا يُغلق لوحةَ المفاتيحِ بلمسةٍ خارج الحقل** (انظر
+  /// `_defaultOnTapOutside`: اللمسُ مستثنىً على الهاتف). فكلُّ حقلٍ يريد
+  /// الإغلاقَ باللمسِ خارجَه عليه أن يُمرّر هذا بنفسِه.
+  final TapRegionCallback? onTapOutside;
   final void Function(String? val)? onSaved;
   final int? maxLines;
   final int? minLines;
@@ -121,6 +130,7 @@ class AppTextField extends StatelessWidget {
       onTap: onTap,
       onChanged: onChange,
       onFieldSubmitted: onFieldSubmitted,
+      onTapOutside: onTapOutside,
       onEditingComplete: onEditingComplete,
       onSaved: onSaved,
       validator: validator,
