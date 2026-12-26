@@ -194,19 +194,19 @@ class _SearchImagePreviewWidgetState extends State<SearchImagePreviewWidget>
                               )
                       : Container(
                           color: Colors.grey[800],
-                          child: const Center(
+                          child: Center(
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(
+                                const Icon(
                                   Icons.error_outline,
                                   color: Colors.white,
                                   size: 50,
                                 ),
-                                SizedBox(height: 10),
+                                const SizedBox(height: 10),
                                 Text(
-                                  'الملف غير موجود',
-                                  style: TextStyle(
+                                  LocaleKeys.file_not_found.tr(),
+                                  style: const TextStyle(
                                     color: Colors.white,
                                     fontSize: 16,
                                   ),

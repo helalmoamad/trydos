@@ -1361,5 +1361,6 @@
   "slogan_revolutionary": "Yepyeni bir alışveriş anlayışı",
   "online_now": "Şu anda çevrimiçi",
   "last_seen": "Son görülme",
-  "at_oclock": "saat"
+  "at_oclock": "saat",
+  "file_not_found": "Dosya bulunamadı"
 }
