@@ -1,15 +1,23 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+
+import 'package:trydos/common/helper/dev_log.dart';
 
 /// أدواتُ تدويرِ الصورةِ قبلَ قصِّها.
 ///
 /// الدورانُ يُطبَّق على البكسلات نفسِها لا على العرضِ وحدَه. فقاصُّ الصور
 /// (`SimpleImageCropper`) يرسم `ui.Image` بنفسِه ويحسب منطقةَ القصّ في فضاءِ
 /// بكسلاتِ الصورة؛ فلو دوّرنا العرضَ وحدَه لقصَّ من الزاويةِ الخطأ.
+///
+/// **ولا يمرّ هنا ترميزٌ ولا فكُّ ترميز.** فأوّلُ تنفيذٍ كان يُرمّز الناتجَ
+/// PNG ويُسلّمه `MemoryImage` ليفكَّه القاصُّ من جديد: ثلاثُ نسخٍ من صورةٍ
+/// بحجمِ كاميرا الهاتف (المصدرُ، وبايتاتُ PNG، والمفكوكةُ ثانيةً) ومئاتُ
+/// الملّي ثانيةٍ في الترميز — فكان يُخفق على الأجهزة المتواضعة ولا يظهر منه
+/// شيء. والآن تُسلَّم `ui.Image` المُدارةُ كما هي عبر [_RotatedImage].
 
 /// يفكُّ ترميزَ [provider] ويُعيد معلوماتِ صورتِه.
 ///
@@ -38,11 +46,11 @@ Future<ImageInfo> resolveImageInfo(ImageProvider provider) {
   return completer.future;
 }
 
-/// يُعيد بكسلاتِ [src] مُدارةً [quarterTurns] ربعَ دورةٍ مع عقاربِ الساعة،
-/// مُرمَّزةً PNG.
+/// يُعيد [src] مُدارةً [quarterTurns] ربعَ دورةٍ مع عقاربِ الساعة.
 ///
-/// وترميزُ PNG بلا فقد، فالدورانُ لا يُنقص جودةَ الصورةِ مهما تكرّر.
-Future<Uint8List> rotateImageToPng(ui.Image src, int quarterTurns) async {
+/// والناتجُ صورةٌ جديدةٌ يملكها المنادي: عليه أن يُحرّرها (`dispose`) حين
+/// يستغني عنها.
+Future<ui.Image> rotateImage(ui.Image src, int quarterTurns) async {
   final int turns = quarterTurns % 4;
   final double width = src.width.toDouble();
   final double height = src.height.toDouble();
@@ -63,23 +71,62 @@ Future<Uint8List> rotateImageToPng(ui.Image src, int quarterTurns) async {
   canvas.drawImage(src, ui.Offset.zero, ui.Paint());
 
   final ui.Picture picture = recorder.endRecording();
-  ui.Image? rotated;
   try {
-    rotated = await picture.toImage(outWidth.round(), outHeight.round());
-    final ByteData? data = await rotated.toByteData(
-      format: ui.ImageByteFormat.png,
-    );
-    if (data == null) {
-      throw Exception('Failed to encode the rotated image');
-    }
-    return data.buffer.asUint8List();
+    return await picture.toImage(outWidth.round(), outHeight.round());
   } finally {
-    rotated?.dispose();
     picture.dispose();
   }
 }
 
-/// حالةُ التدويرِ المشتركةُ بين شاشتَي القصّ.
+/// مزوّدٌ يُسلّم `ui.Image` مفكوكةً جاهزةً.
+///
+/// فـ`ImageProvider` هو ما يقبله القاصّ، ولا مزوّدَ في فلاتر يأخذ صورةً
+/// مفكوكة: `MemoryImage` يأخذ بايتاتٍ مرمَّزةً فيفرض ترميزاً ثمّ فكّاً.
+///
+/// والصورةُ تبقى ملكَ [CropRotation]، ويُسلَّم القارئُ **نسخةَ مقبضٍ**
+/// (`clone`): فالمزوّدُ قد يُحمَّل أكثرَ من مرّة — ذاكرةُ الصور تُخلي ما تشاء
+/// ثمّ يُعاد البناء — فلو سُلِّم المقبضُ نفسُه لحُرِّر مرّةً وبقي مطلوباً.
+@immutable
+class _RotatedImage extends ImageProvider<_RotatedImage> {
+  const _RotatedImage(this.image, this.token);
+
+  final ui.Image image;
+
+  /// رقمٌ يخصّ هذه الدورةَ وحدَها.
+  ///
+  /// وهو مفتاحُ المساواة: فمقارنةُ صورتين بذاتهما تُخفق متى أُعيد بناءُ
+  /// المزوّدِ لصورةٍ واحدة، وتكفي هنا — فلكلّ دورةٍ رقمٌ لا يتكرّر.
+  final int token;
+
+  @override
+  Future<_RotatedImage> obtainKey(ImageConfiguration configuration) =>
+      SynchronousFuture<_RotatedImage>(this);
+
+  @override
+  ImageStreamCompleter loadImage(
+    _RotatedImage key,
+    ImageDecoderCallback decode,
+  ) {
+    // `Future.value` لا `SynchronousFuture`، **وهذا شرطٌ لا تحسين**.
+    //
+    // فالقاصُّ يستدعي `_getImage` من `didUpdateWidget` و`didChangeDependencies`
+    // كلتيهما، ويُنادي `setState` في مستمعِه. فإطارٌ يُسلَّم **في اللحظة**
+    // يجعل ذلك `setState` أثناءَ البناء. والتأجيلُ إلى المهمّةِ الصغرى
+    // الأولى يُعيد السلوكَ الذي كان مع `MemoryImage` — بلا كلفةِ ترميزِه.
+    return OneFrameImageStreamCompleter(
+      Future<ImageInfo>.value(ImageInfo(image: image.clone())),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is _RotatedImage && other.token == token;
+
+  @override
+  int get hashCode => token.hashCode;
+}
+
+/// حالةُ التدويرِ المشتركةُ بين شاشاتِ القصّ.
 ///
 /// تُمسك الزاويةَ الحاليّةَ وتُسلّم للقاصِّ صورةً مُدارةً جاهزةً، فلا تحتاج
 /// الشاشةُ إلّا إلى زرٍّ يُنادي [rotateQuarterTurn] وعرضٍ يقرأ [croppableImage].
@@ -97,14 +144,16 @@ mixin CropRotation<T extends StatefulWidget> on State<T> {
   /// هل يجري تدويرٌ الآن — تُعطَّل به الأزرارُ أثناءَ العمل.
   bool get isRotating => _isRotating;
 
-  MemoryImage? _rotated;
+  _RotatedImage? _rotated;
   int _quarterTurns = 0;
   bool _isRotating = false;
+  int _token = 0;
 
   /// يدير الصورةَ ربعَ دورةٍ أخرى مع عقاربِ الساعة.
   ///
-  /// وإن أخفق فكُّ الترميزِ أو الترميز، تبقى الصورةُ على حالِها ولا يُرمى
-  /// شيءٌ في وجهِ المستخدم — فالتدويرُ تحسينٌ لا يُفسد القصَّ إن تعذّر.
+  /// وإن أخفق، تبقى الصورةُ على حالِها ولا يُرمى شيءٌ في وجهِ المستخدم —
+  /// فالتدويرُ تحسينٌ لا يُفسد القصَّ إن تعذّر. **ويُكتب الخطأُ في السجلّ**:
+  /// فإخفاقٌ صامتٌ لا أثرَ له يُقرأ «الزرُّ لا يعمل».
   Future<void> rotateQuarterTurn() async {
     if (_isRotating) return;
     setState(() => _isRotating = true);
@@ -113,44 +162,59 @@ mixin CropRotation<T extends StatefulWidget> on State<T> {
       final int next = (_quarterTurns + 1) % 4;
 
       // الدورةُ الرابعةُ تُعيد الصورةَ إلى وضعِها الأصلي، فنعودُ إلى الأصلِ
-      // نفسِه بدلَ إعادةِ ترميزِه.
+      // نفسِه بدلَ أن ندورَ إليه.
       if (next == 0) {
         _swapTo(null, next);
         return;
       }
 
       final ImageInfo info = await resolveImageInfo(originalImage);
-      final Uint8List bytes;
+      final ui.Image rotated;
       try {
-        bytes = await rotateImageToPng(info.image, next);
+        rotated = await rotateImage(info.image, next);
       } finally {
         info.dispose();
       }
 
-      if (!mounted) return;
-      _swapTo(MemoryImage(bytes), next);
-    } catch (_) {
-      // نتجاهل الإخفاق عمداً: الصورةُ لم تتغيّر، والمستخدمُ يستطيع القصَّ كما هو.
+      if (!mounted) {
+        rotated.dispose();
+        return;
+      }
+      _token++;
+      _swapTo(_RotatedImage(rotated, _token), next);
+    } catch (e, s) {
+      devLog('image_rotation: rotate failed', e, s);
     } finally {
       if (mounted) setState(() => _isRotating = false);
     }
   }
 
-  void _swapTo(MemoryImage? next, int turns) {
-    final MemoryImage? previous = _rotated;
+  void _swapTo(_RotatedImage? next, int turns) {
+    final _RotatedImage? previous = _rotated;
     setState(() {
       _rotated = next;
       _quarterTurns = turns;
     });
+    _release(previous);
+  }
 
-    // نُخلي بايتاتِ الدورةِ السابقةِ من ذاكرةِ الصور، وإلّا بقيت في الذاكرةِ
-    // نسخةٌ كاملةٌ لكلِّ ضغطةِ تدوير.
-    if (previous != null) unawaited(previous.evict());
+  /// يُخلي دورةً انتهت: من ذاكرةِ الصورِ أوّلاً ثمّ من الذاكرةِ نفسِها.
+  ///
+  /// والترتيبُ مقصود: الإخلاءُ يُحرّر ما تحمله الذاكرةُ من نسخِ المقابض، ثمّ
+  /// يُحرَّر المقبضُ الأصليُّ الذي كنّا نستنسخ منه.
+  void _release(_RotatedImage? provider) {
+    if (provider == null) return;
+    unawaited(
+      provider.evict().whenComplete(() {
+        provider.image.dispose();
+      }),
+    );
   }
 
   @override
   void dispose() {
-    _rotated?.evict();
+    _release(_rotated);
+    _rotated = null;
     super.dispose();
   }
 }
