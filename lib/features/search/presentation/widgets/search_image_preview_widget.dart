@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../../app/my_text_widget.dart';
 import '../../../../generated/locale_keys.g.dart';
 import 'package:trydos/common/helper/dev_log.dart';
+import 'package:trydos/common/helper/image_rotation.dart';
 
 class SearchImagePreviewWidget extends StatefulWidget {
   final File imageFile;
@@ -27,12 +28,16 @@ class SearchImagePreviewWidget extends StatefulWidget {
       _SearchImagePreviewWidgetState();
 }
 
-class _SearchImagePreviewWidgetState extends State<SearchImagePreviewWidget> {
+class _SearchImagePreviewWidgetState extends State<SearchImagePreviewWidget>
+    with CropRotation<SearchImagePreviewWidget> {
   bool _isLoading = false;
   bool _fileExists = true;
   bool _imageLoaded = false;
   late ImageProvider _image;
   final GlobalKey<SimpleImageCropperState> cropKey = GlobalKey();
+
+  @override
+  ImageProvider get originalImage => _image;
 
   @override
   void initState() {
@@ -128,6 +133,14 @@ class _SearchImagePreviewWidgetState extends State<SearchImagePreviewWidget> {
         );
         final File file = await convertImageToFile(uiImage);
         widget.onSend(file);
+      } else if (quarterTurns != 0) {
+        // دُوِّرت ولم تُقصّ: تُرسَل مُدارةً كاملةً، وإلّا ضاع الدورانُ وعاد
+        // الملفُّ الأصليُّ كما كان.
+        final ui.Image uiImage = await convertImageProviderToUiImage(
+          croppableImage,
+        );
+        final File file = await convertImageToFile(uiImage);
+        widget.onSend(file);
       } else {
         // إذا لم يتم تحديد جزء، أرسل الصورة كاملة
         widget.onSend(widget.imageFile);
@@ -169,7 +182,7 @@ class _SearchImagePreviewWidgetState extends State<SearchImagePreviewWidget> {
                                 height:
                                     MediaQuery.of(context).size.height * 0.7,
                                 width: MediaQuery.of(context).size.width * 0.9,
-                                image: _image,
+                                image: croppableImage,
                               )
                             : Container(
                                 color: Colors.grey[800],
@@ -211,11 +224,36 @@ class _SearchImagePreviewWidgetState extends State<SearchImagePreviewWidget> {
               bottom: 40.h,
               left: 20.w,
               child: FloatingActionButton(
+                heroTag: 'searchPreviewSend',
                 backgroundColor: Colors.green,
                 child: _isLoading
                     ? const CircularProgressIndicator(color: Colors.white)
                     : const Icon(Icons.send, color: Colors.white),
-                onPressed: _isLoading ? null : _sendImage,
+                onPressed: (_isLoading || isRotating) ? null : _sendImage,
+              ),
+            ),
+
+            // زرّ التدوير — مقابلَ زرّ الإرسال.
+            //
+            // والسهمان الحلقيّان في زاوية مستطيل القصّ ليسا زرَّ تدوير: ذاك
+            // مقبضُ تغيير الحجم ترسمه الحزمةُ بأيقونة `Icons.sync`، ويستجيب
+            // للسحبِ لا للضغط. ولا تدويرَ في الحزمةِ أصلاً.
+            Positioned(
+              bottom: 40.h,
+              right: 20.w,
+              child: FloatingActionButton(
+                heroTag: 'searchPreviewRotate',
+                backgroundColor: Colors.white,
+                child: isRotating
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.rotate_right, color: Colors.black),
+                onPressed: (_isLoading || isRotating)
+                    ? null
+                    : rotateQuarterTurn,
               ),
             ),
 
