@@ -194,8 +194,13 @@ class _ProductDetailsSheetShareContentState
                   bordersColor: const Color(0xffF8F8F8),
                   hintText: '${LocaleKeys.search.tr()}',
                   roundingCornersValue: 30,
-                  // مفتاحُ «بحث» في لوحةِ المفاتيحِ يُغلقها بدل أن يُنزل سطراً.
-                  textInputAction: TextInputAction.search,
+                  // مفتاحُ «تمّ» في لوحةِ المفاتيحِ نفسِها، بدلَ «سطرٍ جديد».
+                  //
+                  // و«تمّ» لا «بحث»: فالترشيحُ يجري مع كلِّ حرفٍ في `onChange`،
+                  // فليس لمفتاحِ الإجراءِ بحثٌ يُجريه — عملُه الإغلاقُ وحدَه.
+                  // وهو يظهر على أندرويد و iOS كليهما، و iOS لا مفتاحَ إغلاقٍ
+                  // في لوحتِه غيرُه.
+                  textInputAction: TextInputAction.done,
                   onFieldSubmitted: (_) => _dismissKeyboard(),
                   // ولمسةٌ خارجَ الحقلِ تُغلقها كذلك: فلاتر لا تفعل هذا من
                   // تلقاءِ نفسِها على الهاتف.
