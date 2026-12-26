@@ -192,7 +192,7 @@ class _ChatInputFieldState extends ThemeState<ChatInputField>
 
     FirebasePresence.sendUserTransaction(
       channelId: widget.channelId,
-      description: LocaleKeys.recording.tr(),
+      description: LocaleKeys.recording,
     );
     await recorder.startRecorder(toFile: 'audio${const Uuid().v4()}.aac');
   }
@@ -373,7 +373,7 @@ class _ChatInputFieldState extends ThemeState<ChatInputField>
   void _pickPhotoOrVideo() {
     FirebasePresence.sendUserTransaction(
       channelId: widget.channelId,
-      description: LocaleKeys.sending_file.tr(),
+      description: LocaleKeys.sending_file,
     );
     showDialog(
       context: context,
@@ -1160,8 +1160,7 @@ class _ChatInputFieldState extends ThemeState<ChatInputField>
                                             FirebasePresence.sendUserTransaction(
                                               channelId: widget.channelId,
                                               description: LocaleKeys
-                                                  .sending_file
-                                                  .tr(),
+                                                  .sending_file,
                                             );
                                             File? file =
                                                 await HelperFunctions.pickDocumentFile();
@@ -1322,8 +1321,7 @@ class _ChatInputFieldState extends ThemeState<ChatInputField>
                                                   FirebasePresence.sendUserTransaction(
                                                     channelId: widget.channelId,
                                                     description: LocaleKeys
-                                                        .typing
-                                                        .tr(),
+                                                        .typing,
                                                   );
                                                   // pusherChatService
                                                   //     .sendActivityEvent(

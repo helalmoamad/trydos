@@ -129,7 +129,8 @@ import 'package:trydos/features/app/blocs/app_bloc/app_bloc.dart';
 import 'package:trydos/features/app/blocs/app_bloc/app_event.dart';
 import 'package:trydos/features/chat/presentation/manager/chat_bloc.dart';
 import 'package:firebase_core/firebase_core.dart';
-import '../../../../service/language_service.dart';
+import 'package:easy_localization/easy_localization.dart';
+import 'package:trydos/generated/locale_keys.g.dart';
 import '../../data/models/my_chats_response_model.dart';
 import 'package:trydos/features/chat/presentation/manager/chat_event.dart';
 import 'package:trydos/features/chat/presentation/utils/chat_presence.dart';
@@ -140,11 +141,67 @@ class FirebasePresence {
   static final int myChatId = GetIt.I<PrefsRepository>().myChatId!;
   static bool isSubscribed = false;
   static final ChatBloc chatBloc = GetIt.I<ChatBloc>();
-  static final Map<String, String> descTranslation = {
-    "Typing...": "يكتب...",
-    "Recording...": "يسجل مقطع صوتي...",
-    "Sending file...": "يرسل ملف...",
+
+  // /// كانت تُترجم نصَّ النشاطِ من الإنجليزيّة إلى العربيّة وحدَها، وبشرط
+  // /// `languageCode == 'ar'` — والكرديّةُ تُطبَّع إلى `'ar'` في
+  // /// [LanguageService]، فتأخذ الفرعَ العربيّ. وهي معلَّقةٌ لا محذوفة.
+  // static final Map<String, String> descTranslation = {
+  //   "Typing...": "يكتب...",
+  //   "Recording...": "يسجل مقطع صوتي...",
+  //   "Sending file...": "يرسل ملف...",
+  // };
+
+  /// مفاتيحُ النشاطِ التي تُنشَر في عقدةِ `Transaction`.
+  ///
+  /// ويُنشَر **المفتاحُ** لا نصُّه: فالعقدةُ مشتركةٌ بين جهازين قد تختلف
+  /// لغتاهما، فمَن يكتب نصَّه المترجَمَ يفرض لغتَه على قارئِه.
+  static const Set<String> activityKeys = <String>{
+    LocaleKeys.typing,
+    LocaleKeys.recording,
+    LocaleKeys.sending_file,
+    LocaleKeys.sending_picture,
+    LocaleKeys.sending_video,
   };
+
+  /// نصوصٌ تنشرها النسخُ القديمةُ مترجَمةً بلغةِ مُرسِلِها، فتُردُّ إلى مفتاحِها.
+  ///
+  /// جدولُ انتقالٍ لا غير: يُحذف حين لا يبقى في الأجهزةِ نسخةٌ تنشر نصّاً
+  /// بدلَ المفتاح. وقيمُه منسوخةٌ حرفيّاً من ملفّاتِ اللغاتِ الأربعة.
+  static const Map<String, String> legacyActivityText = <String, String>{
+    "يكتب...": LocaleKeys.typing, // ar-SY
+    "Typing...": LocaleKeys.typing, // en-US
+    "دەنووسێت...": LocaleKeys.typing, // ku-IQ
+    "Yazıyor...": LocaleKeys.typing, // tr-TR
+    "يسجل مقطع صوتي...": LocaleKeys.recording, // ar-SY
+    "Recording...": LocaleKeys.recording, // en-US
+    "تۆمارکردن...": LocaleKeys.recording, // ku-IQ
+    "Kaydediyor...": LocaleKeys.recording, // tr-TR
+    "يرسل ملف...": LocaleKeys.sending_file, // ar-SY
+    "sending file...": LocaleKeys.sending_file, // en-US
+    "Sending file...": LocaleKeys.sending_file, // نسخةٌ أقدمُ بحرفٍ كبير
+    "ناردنی پەڕگە...": LocaleKeys.sending_file, // ku-IQ
+    "dosya gönderiliyor...": LocaleKeys.sending_file, // tr-TR
+    "يرسل صورة...": LocaleKeys.sending_picture, // ar-SY
+    "sending photo...": LocaleKeys.sending_picture, // en-US
+    "ناردنی وێنە...": LocaleKeys.sending_picture, // ku-IQ
+    "fotoğraf gönderiliyor...": LocaleKeys.sending_picture, // tr-TR
+    "يرسل مقطع فيديو...": LocaleKeys.sending_video, // ar-SY
+    "sending video...": LocaleKeys.sending_video, // en-US
+    "ناردنی ڤیدیۆ...": LocaleKeys.sending_video, // ku-IQ
+    "video gönderiliyor...": LocaleKeys.sending_video, // tr-TR
+  };
+
+  /// يُعيد نصَّ النشاطِ بلغةِ **القارئ**.
+  ///
+  /// ويُقبل ثلاثةُ أشكال: مفتاحٌ تنشره النسخةُ الحاليّة، ونصٌّ مترجَمٌ تنشره
+  /// نسخةٌ قديمة، وأيُّ نصٍّ آخرَ يُعرض كما جاء — فنشاطٌ لا نعرفه خيرٌ من
+  /// سطرٍ فارغ.
+  static String localizedActivity(String raw) {
+    if (activityKeys.contains(raw)) return raw.tr();
+    final String? key = legacyActivityText[raw];
+    if (key != null) return key.tr();
+    return raw;
+  }
   static final database = FirebaseDatabase.instanceFor(
     app: Firebase.app(),
     databaseURL:
@@ -191,10 +248,11 @@ class FirebasePresence {
           return;
         }
         debugPrint('description  $description');
-        if (LanguageService.languageCode == 'ar') {
-          description = descTranslation[description] ?? description;
-        }
-        appBloc.add(AddUserToTypingList(friendId, chatId, description));
+        // الترجمةُ هنا — عند المدخل — لا عند العرض: فالقارئان اثنان (ترويسةُ
+        // المحادثة وبطاقةُ القائمة)، وموضعٌ واحدٌ يُصلحهما معاً.
+        appBloc.add(
+          AddUserToTypingList(friendId, chatId, localizedActivity(description)),
+        );
       } else {
         appBloc.add(RemoveUserFromTypingList(chatId));
       }
