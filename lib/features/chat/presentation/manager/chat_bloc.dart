@@ -320,7 +320,24 @@ class ChatBloc extends HydratedBloc<ChatEvent, ChatState> {
             blockOrDeleteBlockUserStatus: BlockOrDeleteBlockUserStatus.success,
           ),
         );
-        showMessage(r.message ?? "");
+
+        // رسالةُ الخادمِ تُعرض **في النسخةِ المنشورةِ أيضاً**.
+        //
+        // فشرطُ `showMessage` هو `kDebugMode || showInRelease || hasError`،
+        // و`showInRelease` صِفرُها `false`. فكان تأكيدُ الحظرِ يظهر في نسخةِ
+        // التطويرِ وحدَها ويُسقَط صامتاً من النسخةِ التي على الجهاز — والحظرُ
+        // نفسُه يعمل، فيبدو كأنّ الرسالةَ غيرُ مكتوبةٍ أصلاً.
+        //
+        // والويبُ يعرضها من طبقةِ الشبكةِ لا من زرِّ الحظر: `fetchData` يُظهر
+        // `message` لكلِّ ردٍّ ناجحٍ ما دامت غيرَ فارغة. ومن هناك جاءت «تمّ
+        // الحظر».
+        //
+        // والفراغُ شرطُ الويبِ نفسُه (`msg.length > 0`): فصندوقٌ بعنوانِ
+        // «معلومة» بلا نصٍّ تحتَه أسوأُ من لا شيء.
+        final String message = r.message ?? "";
+        if (message.isNotEmpty) {
+          showMessage(message, showInRelease: true);
+        }
       },
     );
   }
