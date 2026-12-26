@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:simple_image_cropper/simple_image_cropper.dart';
+import 'package:trydos/common/helper/crop_box_swap.dart';
 import 'package:trydos/common/helper/image_rotation.dart';
 import 'package:trydos/core/utils/extensions/build_context.dart';
 import 'package:trydos/features/home/presentation/manager/categoryBloc/category_bloc.dart';
@@ -167,11 +168,14 @@ class _CopperImageState extends State<CopperImage>
           Container(
             height: size.height,
             width: size.width,
-            child: SimpleImageCropper(
-              key: cropKey,
-              height: size.height,
-              width: size.width,
-              image: croppableImage,
+            child: CropHandleSwap(
+              cropKey: cropKey,
+              child: SimpleImageCropper(
+                key: cropKey,
+                height: size.height,
+                width: size.width,
+                image: croppableImage,
+              ),
             ),
           ),
           Positioned(
