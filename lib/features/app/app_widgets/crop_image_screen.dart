@@ -86,40 +86,53 @@ class _CropImageScreenState extends State<CropImageScreen>
           LocaleKeys.crop_image.tr(),
           style: const TextStyle(color: Colors.white),
         ),
-        actions: [
-          IconButton(
-            icon: isRotating
+      ),
+      // زرٌّ عائمٌ لا أيقونةً في شريطِ العنوان.
+      //
+      // فأيقونةُ الشريطِ صغيرةٌ وفي أقصى الأعلى، والعينُ تقع على السهمين
+      // الحلقيّين في زاويةِ مستطيلِ القصّ — وذاك مقبضُ الحجمِ من الحزمة لا
+      // زرَّ تدوير. فالزرُّ العائمُ لا يُخطئه أحد، وهو موضعُه في شاشتَي القصِّ
+      // الأُخريين، فتتّحد الثلاث.
+      floatingActionButton: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FloatingActionButton(
+            heroTag: 'cropScreenRotate',
+            backgroundColor: Colors.white,
+            child: isRotating
                 ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      color: Colors.white,
-                      strokeWidth: 2,
-                    ),
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Icon(Icons.rotate_right, color: Colors.white),
+                : const Icon(Icons.rotate_right, color: Colors.black),
             onPressed: isRotating ? null : rotateQuarterTurn,
           ),
+          const SizedBox(height: 12),
+          FloatingActionButton(
+            heroTag: 'cropScreenConfirm',
+            backgroundColor: Colors.green,
+            child: const Icon(Icons.check, color: Colors.white),
+            onPressed: isRotating
+                ? null
+                : () async {
+                    final Image? image = await cropKey.currentState
+                        ?.cropImage();
+                    // بلا منطقةٍ محدّدةٍ لا يُعيد القاصُّ شيئاً. فإن كانت
+                    // الصورةُ قد دُوِّرت فللمستخدمِ تغييرٌ يريد حفظَه، فنُعيد
+                    // الصورةَ المُدارةَ كاملةً؛ وإلّا فلا شيءَ تغيّر ونبقى
+                    // حيث كنّا.
+                    if (image == null && quarterTurns == 0) return;
+                    final ui.Image uiImage =
+                        await convertImageProviderToUiImage(
+                          image?.image ?? croppableImage,
+                        );
+                    final File file = await convertImageToFile(uiImage);
+                    if (!context.mounted) return;
+                    Navigator.pop(context, file);
+                  },
+          ),
         ],
-      ),
-      floatingActionButton: FloatingActionButton(
-        backgroundColor: Colors.green,
-        child: const Icon(Icons.check, color: Colors.white),
-        onPressed: isRotating
-            ? null
-            : () async {
-                final Image? image = await cropKey.currentState?.cropImage();
-                // بلا منطقةٍ محدّدةٍ لا يُعيد القاصُّ شيئاً. فإن كانت الصورةُ
-                // قد دُوِّرت فللمستخدمِ تغييرٌ يريد حفظَه، فنُعيد الصورةَ
-                // المُدارةَ كاملةً؛ وإلّا فلا شيءَ تغيّر ونبقى حيث كنّا.
-                if (image == null && quarterTurns == 0) return;
-                final ui.Image uiImage = await convertImageProviderToUiImage(
-                  image?.image ?? croppableImage,
-                );
-                final File file = await convertImageToFile(uiImage);
-                if (!context.mounted) return;
-                Navigator.pop(context, file);
-              },
       ),
       body: Stack(
         alignment: Alignment.center,
