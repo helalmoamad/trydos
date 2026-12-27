@@ -16,6 +16,10 @@ project:
 # Which optional integrations this project uses. `false` means the workflow
 # simply never takes that path.
 features:
+  # New in wf 3.18.0. Off, and not by default: the runner supports StrykerJS
+  # and Infection only — JavaScript and PHP. This project is Dart, so there is
+  # nothing for it to run.
+  mutation_testing: false
   clickup: true          # /start-ticket may seed a ticket from a ClickUp task (read-only)
   github: true           # /publish-pr may open a PR
   observability: false   # this project owns no observability/** runtime files

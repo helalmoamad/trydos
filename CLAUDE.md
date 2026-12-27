@@ -1,4 +1,4 @@
-<!-- wf governance text: v3.5.0 -->
+<!-- wf governance text: v3.18.0 -->
 
 # CLAUDE.md — Engineering Workflows v3
 
@@ -69,20 +69,32 @@ when it does any of these, even if no file above is listed:
 
 Pick the workflow type by what changes when the work is finished: a source file
 → `development`; your understanding of something that already exists → `study`;
-a decision about a direction → `research`; a *released* artifact that a command
-reproducibly breaks → `hotfix` — that reproduction is the entry condition, never a
-severity label. A work item never changes type, and a study never quietly becomes
+a decision about a direction → `research`; behaviour a command reproduces that
+contradicts a **sourced** expectation — a schema, a documented contract, a test
+that passed, a known-good commit, an agreed interface, a prior `AC-n` — →
+`hotfix`. That pair is the entry condition, never a severity label and never a
+deployment state. A work item never changes type, and a study never quietly becomes
 an implementation.
 
-**`development`** — the stages this repository uses for a change:
+**`development`** — apply the plugin's `rules/development-profiles.md` before
+the base sequence below. Light goes from intake directly to plan with embedded
+requirements and focused discovery. Standard asks two review questions only.
+Strict keeps both full quizzes. Never reduce the required execution profile.
+Apply the plugin’s `rules/model-routing.md` for development workers and
+selected reviewers. The main session owns approvals, evidence and transitions.
+On newly discovered risk stop and complete all missing checks before continuing.
 
 1. `intake` — capture and qualify the request.
 2. `research` — read-only investigation of the repo and impact.
 3. `spec` — define what "done" means (criteria + test cases).
 4. `plan` — decide the approach and concrete steps.
-5. `review` — review spec/plan, with the comprehension gate, before any code.
+5. `review` — review the plan before coding and apply the profile’s quiz rules.
 6. `implement` — apply the change per the approved plan.
-7. `verify` — validate the change and review runtime impact.
+7. `verify` — validate the change and review runtime impact. Apply
+   `rules/code-review.md` to the implementation diff before sign-off. Use the
+   configured reviewers in code mode. Apply `rules/independent-judge.md`
+   before sign-off. Only implement may make a bounded repair. Capture development checks with
+   `rules/evidence.md` before completion. Record findings in verify.md without adding quiz questions.
 
 **Tests are declared, written, and run — in that order.** `plan.md` maps every
 `AC-n` to the test file and case that proves it, or says `none — <reason>`;
@@ -122,7 +134,9 @@ plugin's `rules/lifecycle-protocol.md` says how to move — `_specs/<ticket>/tic
 records the position in `workflow.current_stage` and is written only by the step
 that records an outcome, never by hand. Since v3 nothing *refuses* a bad
 transition; the state history is what makes one visible afterwards.
-`/wf:next <ticket>` runs whatever stage is due.
+`/wf:next <ticket>` runs whatever stage is due. The owner can request
+`/wf:back <ticket> <stage> "<reason>"` under lifecycle protocol §K. Redo the
+affected stages and their gates before relying on their artifacts.
 
 ## Hard stop conditions
 
@@ -164,42 +178,33 @@ keep standard technical terms as they are (`scrape`, `cardinality`, `rollback`,
 - Do **not** delete `_specs/`, `.claude/project-config.yaml` (this project's half
   of the config), or `.claude/settings.json` (which enables the `wf` plugin).
 - Do **not** hand-edit `ticket.md > workflow.current_stage`, `status`, or its
-  state history outside the step that records an outcome. Since v3 no runtime
+  state history outside the step that records an outcome or an explicit §K return. Since v3 no runtime
   refuses a bad transition (ADR-023), so this rule is the whole of the protection:
   editing those fields directly leaves a ticket whose state and history disagree,
   and nothing will tell you.
 - Do **not** edit the shared governance text below **Project profile** in this
   copy. It is a copy. Change the master in the `wf` plugin
   (`templates/CLAUDE.md`), bump the plugin version, then re-copy.
-- Do **not** skip stages or record a gate decision without completing the
-  **comprehension check**. The single owner runs their own `/review` and
-  `/verify` (self-review is expected; ADR-009) — there is no separate-reviewer
-  requirement; the comprehension gate (CG-1..CG-8) is the control against
-  rubber-stamping.
+- Do **not** skip an effective stage, approval, required quiz or verification.
 
 ## Review gate requirements
 
-- The gates `/review` and `/verify` are run per ticket by the **owner** themselves
-  (self-review; ADR-009). Gate integrity comes from the **comprehension check**
-  (the owner answers questions generated from the artifact), not a second person.
-  They do **not** require an Engineering Manager.
-- The `review` stage is a **mandatory gate**: no `implement` may begin until the
-  owner accepts the `spec` and `plan` at `/review` (with the comprehension check
-  completed).
-- The owner signs off again at `verify` (comprehension check) before a ticket is
-  considered done.
+- The ticket owner reviews and approves the current plan before implementation
+  and signs off on verification. Neither decision may be inferred. Every
+  profile checks all acceptance criteria and runs the declared tests.
+- For light both stages use decision-only records. Standard verify also
+  uses a decision-only record. Keep owner decisions separate from quiz scores.
 - Review decisions are recorded as `CHANGES_REQUESTED` / `REJECTED` / `APPROVED`
   against the relevant stage.
-- At `/review`, an **advisory** AI panel (senior / security / performance,
-  read-only) reviews the plan and records findings for the owner (ADR-010). It
-  **informs** the decision — it never blocks or makes it; the comprehension gate
-  remains the control.
-- The comprehension check asks **between 3 and 5 questions** — a floor and a
+- Use the independent review and verify lists in
+  `capabilities/advisory_panel/capability.yaml` for the active profile.
+  The read-only plan panel informs the owner. Only the owner decides.
+- The strict comprehension check asks **between 3 and 5 questions** — a floor and a
   ceiling (ADR-012, ADR-022). Every gate includes **≥1 question on the
   integration / cross-flow axis** (what the change touches outside itself, which
   other flow shares that code or config), sourced from the plan's required
-  **Integration surface** section; and `/review` adds **one question per `major`
-  panel finding**, up to the ceiling. A finding may still be dismissed — only
+  **Integration surface** section; and `/review` adds **one question per OPEN `major`
+  panel finding (exclude DEFER, DISMISS and RESOLVED)**, up to the ceiling. A finding may still be dismissed — only
   after it is understood.
 - **A question that can be answered without reading the artifact is not a gate**
   (ADR-025). Every option names something that **exists in this project** — a real
@@ -212,11 +217,14 @@ keep standard technical terms as they are (`scrape`, `cardinality`, `rollback`,
   thrown out. The four options also share a **shape** — comparable length, same
   form, none uniquely explaining *why* — because an option that stands out by
   construction is pickable with the artifact closed (ADR-028).
-- **A gate that cannot be built is administered short, never skipped** (ADR-028).
+- **A strict gate that cannot be built is administered short, never skipped** (ADR-028).
   When too few questions survive falsification, the gate asks the ones the
   falsifier got **wrong** — even a single question, below the usual floor — records
   how short it was and why in `degraded:`, and that line goes to the team channel
-  with a warning icon. Only a set the falsifier answered entirely correctly stops
+  with a warning icon. **`degraded:` records a weakened gate, not only a short one**
+  (ADR-039): a full-count gate carrying questions admitted on the falsifier's miss
+  is weakened too and fills the same field. The line always opens
+  `<n> of <m> administered`, which is how a reader tells the two apart. Only a set the falsifier answered entirely correctly stops
   the gate outright, and stopping still records no decision.
 - **The gate decision is the owner's, and the framework never suggests one**
   (RV-2, ADR-029). At `/review` you are offered exactly `APPROVED`,
