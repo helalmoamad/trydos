@@ -73,7 +73,6 @@ class _CropImageScreenState extends State<CropImageScreen>
 
   @override
   Widget build(BuildContext context) {
-    final Size size = MediaQuery.of(context).size;
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
@@ -135,40 +134,57 @@ class _CropImageScreenState extends State<CropImageScreen>
           ),
         ],
       ),
-      body: Stack(
-        alignment: Alignment.center,
-        children: [
-          SizedBox(
-            height: size.height,
-            width: size.width,
-            child: CropHandleTaps(
-              cropKey: cropKey,
-              child: SimpleImageCropper(
-                key: cropKey,
-                height: size.height,
-                width: size.width,
-                image: croppableImage,
-              ),
-            ),
-          ),
-          Positioned(
-            top: 120,
-            child: Container(
-              color: Colors.black.withValues(alpha: 0.8),
-              alignment: Alignment.center,
-              width: 350,
-              height: 50,
-              child: Text(
-                LocaleKeys.select_image_part.tr(),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 14,
-                  height: 1.2,
+      // **المقاسُ الحقيقيُّ لا `MediaQuery`.**
+      //
+      // فالقاصُّ يبني تحويلَ إحداثيّاتِه من الوسيطين `width` و`height` وحدَهما:
+      //   editorSize = (width - 60, height - 60)
+      //   imgOffset  = مركزةُ الصورةِ في ذاك الصندوق + (30, 30)
+      //   globalToLocalPt(g) = (g - imgOffset) * scaleRatio
+      // ويرسم عبر `FittedBox` داخلَ صندوقِه **الفعليّ**. فإن اختلف الفعليُّ
+      // عمّا مُرِّر، رسم في مكانٍ وفحص في آخر.
+      //
+      // وهذا ما كان: `MediaQuery.size` هي الشاشةُ كاملةً، وهذه الشاشةُ ذاتُ
+      // `AppBar`، فجسمُها أقصرُ بالشريطِ وشريطِ الحالة — نحو 80 نقطة. فكان
+      // الفحصُ أدنى من الرسمِ بـ 30 + (80-60)/2 = **40 نقطة**: لا العلامتان
+      // تستجيبان في موضعِهما، ولا سحبُ المستطيلِ يتبع الإصبعَ تماماً.
+      //
+      // `LayoutBuilder` يُعطيها قياسَ صندوقِها، فتتّحد الحسبتان.
+      body: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) => Stack(
+          alignment: Alignment.center,
+          children: [
+            SizedBox(
+              height: constraints.maxHeight,
+              width: constraints.maxWidth,
+              child: CropHandleTaps(
+                cropKey: cropKey,
+                child: SimpleImageCropper(
+                  key: cropKey,
+                  height: constraints.maxHeight,
+                  width: constraints.maxWidth,
+                  image: croppableImage,
                 ),
               ),
             ),
-          ),
-        ],
+            Positioned(
+              top: 120,
+              child: Container(
+                color: Colors.black.withValues(alpha: 0.8),
+                alignment: Alignment.center,
+                width: 350,
+                height: 50,
+                child: Text(
+                  LocaleKeys.select_image_part.tr(),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 14,
+                    height: 1.2,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

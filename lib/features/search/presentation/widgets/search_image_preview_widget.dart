@@ -178,16 +178,25 @@ class _SearchImagePreviewWidgetState extends State<SearchImagePreviewWidget>
                   borderRadius: BorderRadius.circular(12),
                   child: _fileExists
                       ? _imageLoaded
-                            ? CropHandleTaps(
-                                cropKey: cropKey,
-                                child: SimpleImageCropper(
-                                  key: cropKey,
-                                  height:
-                                      MediaQuery.of(context).size.height * 0.7,
-                                  width:
-                                      MediaQuery.of(context).size.width * 0.9,
-                                  image: croppableImage,
-                                ),
+                            // قياسُ الصندوقِ الحقيقيُّ لا حسابُه من
+                            // `MediaQuery`: القاصُّ يبني تحويلَ إحداثيّاتِه من
+                            // `width`/`height` ويرسم في صندوقِه الفعليّ، فإن
+                            // اختلفا رسم في مكانٍ وفحص في آخر. انظر
+                            // `crop_image_screen.dart`.
+                            ? LayoutBuilder(
+                                builder:
+                                    (
+                                      BuildContext context,
+                                      BoxConstraints constraints,
+                                    ) => CropHandleTaps(
+                                      cropKey: cropKey,
+                                      child: SimpleImageCropper(
+                                        key: cropKey,
+                                        height: constraints.maxHeight,
+                                        width: constraints.maxWidth,
+                                        image: croppableImage,
+                                      ),
+                                    ),
                               )
                             : Container(
                                 color: Colors.grey[800],

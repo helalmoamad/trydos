@@ -110,7 +110,6 @@ class _CopperImageState extends State<CopperImage>
       }
     }
 
-    final Size size = MediaQuery.of(context).size;
     return Scaffold(
       // زرّان في مسارٍ واحد، فلكلٍّ منهما وسمُ بطلٍ خاصّ — وإلّا تصادما على
       // الوسمِ الافتراضيِّ نفسِه وسقط التطبيق.
@@ -168,41 +167,47 @@ class _CopperImageState extends State<CopperImage>
           ),
         ],
       ),
-      body: Stack(
-        alignment: Alignment.center,
-        children: [
-          Container(
-            height: size.height,
-            width: size.width,
-            child: CropHandleTaps(
-              cropKey: cropKey,
-              child: SimpleImageCropper(
-                key: cropKey,
-                height: size.height,
-                width: size.width,
-                image: croppableImage,
-              ),
-            ),
-          ),
-          Positioned(
-            top: 50.h,
-            child: Container(
-              color: Colors.black,
-              alignment: Alignment.center,
-              width: 350.w,
-              height: 50.h,
-              child: Text(
-                LocaleKeys.select_the_part_of_the_image.tr(),
-                style: context.textTheme.bodyMedium?.mq.copyWith(
-                  color: const ui.Color.fromARGB(255, 253, 253, 253),
-                  letterSpacing: 0.18,
-                  fontSize: 14.sp,
-                  height: 1.2,
+      // قياسُ الصندوقِ الحقيقيُّ لا `MediaQuery.size`: القاصُّ يبني تحويلَ
+      // إحداثيّاتِه من `width`/`height` ويرسم في صندوقِه الفعليّ، فإن اختلفا
+      // رسم في مكانٍ وفحص في آخر — فلا تستجيب علامتا الزاويتين في موضعِهما
+      // ولا يتبع المستطيلُ الإصبعَ تماماً. انظر `crop_image_screen.dart`.
+      body: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) => Stack(
+          alignment: Alignment.center,
+          children: [
+            SizedBox(
+              height: constraints.maxHeight,
+              width: constraints.maxWidth,
+              child: CropHandleTaps(
+                cropKey: cropKey,
+                child: SimpleImageCropper(
+                  key: cropKey,
+                  height: constraints.maxHeight,
+                  width: constraints.maxWidth,
+                  image: croppableImage,
                 ),
               ),
             ),
-          ),
-        ],
+            Positioned(
+              top: 50.h,
+              child: Container(
+                color: Colors.black,
+                alignment: Alignment.center,
+                width: 350.w,
+                height: 50.h,
+                child: Text(
+                  LocaleKeys.select_the_part_of_the_image.tr(),
+                  style: context.textTheme.bodyMedium?.mq.copyWith(
+                    color: const ui.Color.fromARGB(255, 253, 253, 253),
+                    letterSpacing: 0.18,
+                    fontSize: 14.sp,
+                    height: 1.2,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
