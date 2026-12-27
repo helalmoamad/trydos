@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:simple_image_cropper/simple_image_cropper.dart';
 
-import '../../../common/helper/crop_box_swap.dart';
+import '../../../common/helper/crop_handle_taps.dart';
 import '../../../common/helper/image_rotation.dart';
 import '../../../generated/locale_keys.g.dart';
 
@@ -141,7 +141,7 @@ class _CropImageScreenState extends State<CropImageScreen>
           SizedBox(
             height: size.height,
             width: size.width,
-            child: CropHandleSwap(
+            child: CropHandleTaps(
               cropKey: cropKey,
               child: SimpleImageCropper(
                 key: cropKey,

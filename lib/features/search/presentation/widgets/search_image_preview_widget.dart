@@ -9,7 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../../app/my_text_widget.dart';
 import '../../../../generated/locale_keys.g.dart';
 import 'package:trydos/common/helper/dev_log.dart';
-import 'package:trydos/common/helper/crop_box_swap.dart';
+import 'package:trydos/common/helper/crop_handle_taps.dart';
 import 'package:trydos/common/helper/image_rotation.dart';
 
 class SearchImagePreviewWidget extends StatefulWidget {
@@ -178,7 +178,7 @@ class _SearchImagePreviewWidgetState extends State<SearchImagePreviewWidget>
                   borderRadius: BorderRadius.circular(12),
                   child: _fileExists
                       ? _imageLoaded
-                            ? CropHandleSwap(
+                            ? CropHandleTaps(
                                 cropKey: cropKey,
                                 child: SimpleImageCropper(
                                   key: cropKey,
