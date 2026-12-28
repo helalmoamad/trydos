@@ -554,20 +554,40 @@ class OrderBloc extends HydratedBloc<OrderEvent, OrderState> {
         // the exact case that leaves a wrong status behind - fetched nothing.
         // Ask for the details when there is a return to ask about, and clear
         // the kept model when there is not.
+        //
+        // But only for the group the kept model actually describes. A
+        // notification can be about a different order group than the one on
+        // screen, and `orderReturnDetailsModel` holds one group at a time. The
+        // pages guard this with a group-id match before they replace their
+        // packs; this is the same guard for the return details, so a
+        // notification about order group B cannot empty the return details of
+        // order group A while the user is reading it. `ReturnRequestsDatum`
+        // carries `orderId`, not a group id, so the group is identified by
+        // whether any kept request belongs to a pack of the fetched group. An
+        // empty kept model has nothing to protect and is always refreshed.
         if (event.fromNotification) {
           final List<OrderListModel> freshOrders = r.orders ?? const [];
-          final String groupId = freshOrders.isEmpty
-              ? event.orderGroupId
-              : (freshOrders.first.orderGroupId ?? event.orderGroupId);
-          final bool hasReturnRequest = freshOrders.any(
-            (element) => element.returnRequestId != null,
-          );
-          add(
-            FetchOrderReturnDetailsEvent(
-              groupId,
-              notFound: !hasReturnRequest,
-            ),
-          );
+          final keptReturns =
+              state.orderReturnDetailsModel?.data?.returnRequestsData ?? [];
+          final bool keptIsForAnotherGroup =
+              keptReturns.isNotEmpty &&
+              !keptReturns.any(
+                (ret) => freshOrders.any((pack) => pack.id == ret.orderId),
+              );
+          if (!keptIsForAnotherGroup) {
+            final String groupId = freshOrders.isEmpty
+                ? event.orderGroupId
+                : (freshOrders.first.orderGroupId ?? event.orderGroupId);
+            final bool hasReturnRequest = freshOrders.any(
+              (element) => element.returnRequestId != null,
+            );
+            add(
+              FetchOrderReturnDetailsEvent(
+                groupId,
+                notFound: !hasReturnRequest,
+              ),
+            );
+          }
         }
       },
     );
