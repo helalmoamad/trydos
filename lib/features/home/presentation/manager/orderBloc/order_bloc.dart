@@ -469,7 +469,17 @@ class OrderBloc extends HydratedBloc<OrderEvent, OrderState> {
           l.statusCode,
         )) {
           ErrorManager.incrementRetry('GetOrdersByOrderGroupIDEvent');
-          add(GetOrdersByOrderGroupIDEvent(orderGroupId: event.orderGroupId));
+          // Carry `status` and `fromNotification` into the retry. Without
+          // them the retry wrote the packs into the wrong `getOrdersModel`
+          // bucket and skipped the return-details refresh below, so a request
+          // that failed once came back with the same stale button.
+          add(
+            GetOrdersByOrderGroupIDEvent(
+              orderGroupId: event.orderGroupId,
+              status: event.status,
+              fromNotification: event.fromNotification,
+            ),
+          );
         }
         emit(
           state.copyWith(
@@ -525,6 +535,40 @@ class OrderBloc extends HydratedBloc<OrderEvent, OrderState> {
             getOrdersByOrderGroupIDModel: r,
           ),
         );
+
+        // A status-change notification refreshed the packs and left the return
+        // details exactly as they were.
+        //
+        // Both order-details pages decide whether to show the "chat with the
+        // delivery person" button from TWO sources: the pack's own
+        // `orderStatus`, and the status of the matching return request in
+        // `orderReturnDetailsModel`. Only the first one was refreshed here. So
+        // a request that read `out_for_return` kept reading `out_for_return`,
+        // the button stayed on screen after the order had moved on, and the
+        // only thing that cleared it was closing the page and opening it
+        // again - because `initState` fetches the return details.
+        //
+        // The commented-out block above tried this and still left it stale: it
+        // asked for fresh details only when some pack carried a
+        // `returnRequestId`, so a return request that had just been closed -
+        // the exact case that leaves a wrong status behind - fetched nothing.
+        // Ask for the details when there is a return to ask about, and clear
+        // the kept model when there is not.
+        if (event.fromNotification) {
+          final List<OrderListModel> freshOrders = r.orders ?? const [];
+          final String groupId = freshOrders.isEmpty
+              ? event.orderGroupId
+              : (freshOrders.first.orderGroupId ?? event.orderGroupId);
+          final bool hasReturnRequest = freshOrders.any(
+            (element) => element.returnRequestId != null,
+          );
+          add(
+            FetchOrderReturnDetailsEvent(
+              groupId,
+              notFound: !hasReturnRequest,
+            ),
+          );
+        }
       },
     );
   }

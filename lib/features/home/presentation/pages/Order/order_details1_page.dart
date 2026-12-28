@@ -321,6 +321,25 @@ class _OrderDetails1State extends State<OrderDetails1> {
                 orders.isNotEmpty &&
                 orders.first.orderGroupId == groupOrders.first.orderGroupId) {
               orders = groupOrders;
+              // Fresh packs are in, so the opened-from-a-notification override
+              // has done its job and must stop.
+              //
+              // `buildFourthSection` shows the "chat with the delivery person"
+              // button when `fromNotification` is set and the notification
+              // carried an order id - whatever the pack's status says. That
+              // covers the first frame, before any data has arrived. But the
+              // flag was cleared only by pull-to-refresh and by the recipient
+              // call, so an order opened from a notification kept the button
+              // for the whole life of the page: the status changed, the line
+              // on screen changed with it, and the button did not move.
+              // Leaving the page and entering it again rebuilt the state with
+              // `fromNotification == false`, which is why only that worked.
+              //
+              // No `setState` is needed: this listener is an ancestor of the
+              // `BlocBuilder` that watches the same status, and it subscribed
+              // first, so the rebuild that follows this state reads the new
+              // value.
+              fromNotification = false;
               if (indexTapPackage.value >= orders.length) {
                 indexTapPackage.value = 0;
               }
