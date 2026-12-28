@@ -664,6 +664,7 @@ class _SinglePageChatState extends State<SinglePageChat> {
             // خلفية الشريط بلون صفحة الرسائل لا الأبيض الافتراضي
             // (`colorScheme.surface`): الترويسة أقصر من الشريط، وما يفضل
             // تحتها كان يظهر شريطاً أبيض بين الترويسة وأوّل الرسائل.
+            // ignore: avoid_redundant_argument_values
             backgroundColor: kChatDesignV2 ? ChatDesign.page : null,
             child: SafeArea(
               child: Column(

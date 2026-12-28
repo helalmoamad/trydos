@@ -1159,8 +1159,8 @@ class _ChatInputFieldState extends ThemeState<ChatInputField>
                                           onTap: () async {
                                             FirebasePresence.sendUserTransaction(
                                               channelId: widget.channelId,
-                                              description: LocaleKeys
-                                                  .sending_file,
+                                              description:
+                                                  LocaleKeys.sending_file,
                                             );
                                             File? file =
                                                 await HelperFunctions.pickDocumentFile();
@@ -1271,17 +1271,22 @@ class _ChatInputFieldState extends ThemeState<ChatInputField>
                                               // `#F8F8F8`، ونصّه 14 Regular
                                               // وشبحُه `#8D8D8D`. ويكبر إلى خمسة
                                               // أسطر كما في الويب.
+                                              // ignore: avoid_redundant_argument_values
                                               filledColor: kChatDesignV2
                                                   ? const Color(0xFFF8F8F8)
                                                   : null,
+                                              // ignore: avoid_redundant_argument_values
                                               bordersColor: kChatDesignV2
                                                   ? const Color(0xFFF8F8F8)
                                                   : null,
                                               roundingCornersValue:
+                                                  // ignore: avoid_redundant_argument_values
                                                   kChatDesignV2 ? 12 : null,
+                                              // ignore: avoid_redundant_argument_values
                                               minLines: kChatDesignV2
                                                   ? 1
                                                   : null,
+                                              // ignore: avoid_redundant_argument_values
                                               maxLines: kChatDesignV2
                                                   ? 5
                                                   : null,
@@ -1320,8 +1325,8 @@ class _ChatInputFieldState extends ThemeState<ChatInputField>
                                                 try {
                                                   FirebasePresence.sendUserTransaction(
                                                     channelId: widget.channelId,
-                                                    description: LocaleKeys
-                                                        .typing,
+                                                    description:
+                                                        LocaleKeys.typing,
                                                   );
                                                   // pusherChatService
                                                   //     .sendActivityEvent(

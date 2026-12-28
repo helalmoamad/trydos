@@ -1669,6 +1669,7 @@ class _BasePageState extends State<BasePage> with WidgetsBindingObserver {
                       // المحتوى حقّاً ولا تبقى غرفةٌ فارغة حين يصغر وينزل.
                       // وكلّ شاشة تبويبٍ تُضيف [navTabRoom] أسفلها كي لا يبقى
                       // صفُّها الأخير تحت الشريط — `TAB_ROOM` في الويب.
+                      // ignore: avoid_redundant_argument_values
                       extendBody: kNavDesignV2,
                       bottomNavigationBar: BlocBuilder<AppBloc, AppState>(
                         buildWhen: (p, c) =>
